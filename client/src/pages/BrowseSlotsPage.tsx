@@ -1,0 +1,524 @@
+import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { apiRequest } from '../api/client';
+import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import { CapacityBar } from '../components/CapacityBar';
+import { HoldCountdown } from '../components/HoldCountdown';
+import {
+  Calendar,
+  Clock,
+  MapPin,
+  Search,
+  Filter,
+  CheckCircle,
+  AlertCircle,
+  X,
+  ArrowRight,
+} from 'lucide-react';
+
+interface SlotItem {
+  id: string;
+  provider_id: string;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  capacity: number;
+  remaining_spots: number;
+  price_note: string | null;
+  status: 'open' | 'cancelled';
+  business_name: string;
+  category: string;
+  provider_description: string;
+  city: string;
+}
+
+const CATEGORIES = [
+  'All',
+  'Health & Medical',
+  'Sports & Fitness',
+  'Beauty & Wellness',
+  'Education & Tutoring',
+];
+
+const CITIES = ['All Cities', 'Bengaluru', 'Mumbai', 'Delhi NCR', 'Hyderabad'];
+
+export const BrowseSlotsPage: React.FC = () => {
+  const { user } = useAuth();
+  const { showToast } = useToast();
+
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedCity, setSelectedCity] = useState('All Cities');
+  const [selectedDate, setSelectedDate] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+
+  // Booking modal state
+  const [activeSlot, setActiveSlot] = useState<SlotItem | null>(null);
+  const [isBooking, setIsBooking] = useState(false);
+  const [pendingBooking, setPendingBooking] = useState<any | null>(null);
+  const [isConfirming, setIsConfirming] = useState(false);
+
+  // Fetch slots with TanStack Query
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ['slots', selectedCategory, selectedCity, selectedDate, searchQuery, page],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (selectedCategory !== 'All') params.append('category', selectedCategory);
+      if (selectedCity !== 'All Cities') params.append('city', selectedCity);
+      if (selectedDate) params.append('date', selectedDate);
+      if (searchQuery.trim()) params.append('search', searchQuery.trim());
+      params.append('page', String(page));
+      params.append('limit', '12');
+
+      return apiRequest<{
+        slots: SlotItem[];
+        pagination: { total: number; page: number; totalPages: number };
+      }>(`/slots?${params.toString()}`);
+    },
+  });
+
+  const slots = data?.slots || [];
+
+  // Group slots by Day in local timezone
+  const groupedSlots = slots.reduce((acc, slot) => {
+    const dateObj = new Date(slot.starts_at);
+    const dayKey = dateObj.toLocaleDateString('en-IN', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+    if (!acc[dayKey]) acc[dayKey] = [];
+    acc[dayKey].push(slot);
+    return acc;
+  }, {} as Record<string, SlotItem[]>);
+
+  // Handle Create Booking (Hold)
+  const handleStartBooking = async (slot: SlotItem) => {
+    if (!user) {
+      showToast('Please sign in or create an account to book a slot', 'info');
+      return;
+    }
+    if (user.role !== 'customer') {
+      showToast('Provider and Admin accounts cannot book customer slots', 'error');
+      return;
+    }
+
+    setActiveSlot(slot);
+    setIsBooking(true);
+    setPendingBooking(null);
+
+    try {
+      const res = await apiRequest('/bookings', {
+        method: 'POST',
+        body: JSON.stringify({ slot_id: slot.id }),
+      });
+      setPendingBooking(res.booking);
+      showToast('Spot reserved! You have 10 minutes to confirm your booking.', 'success');
+      refetch();
+    } catch (err: any) {
+      showToast(err.message || 'Unable to reserve spot', 'error');
+      setIsBooking(false);
+      setActiveSlot(null);
+    }
+  };
+
+  // Handle Confirm Booking
+  const handleConfirmBooking = async () => {
+    if (!pendingBooking) return;
+    setIsConfirming(true);
+    try {
+      await apiRequest(`/bookings/${pendingBooking.id}/confirm`, {
+        method: 'POST',
+      });
+      showToast('Booking successfully confirmed! See it under My Bookings.', 'success');
+      setIsBooking(false);
+      setActiveSlot(null);
+      setPendingBooking(null);
+      refetch();
+    } catch (err: any) {
+      showToast(err.message || 'Confirmation failed or hold expired', 'error');
+    } finally {
+      setIsConfirming(false);
+    }
+  };
+
+  // Format time range
+  const formatTimeRange = (startStr: string, endStr: string) => {
+    const s = new Date(startStr);
+    const e = new Date(endStr);
+    return `${s.toLocaleTimeString('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    })} - ${e.toLocaleTimeString('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    })}`;
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      {/* Page Title & Search Filter Bar */}
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-extrabold tracking-tight text-stone-900 dark:text-stone-100">
+            Open Appointment Schedule
+          </h1>
+          <p className="text-stone-500 dark:text-stone-400 text-sm mt-1">
+            Real-time open slots across verified clinics, turfs, salons, and tutors.
+          </p>
+        </div>
+
+        {/* Filter Controls Bar */}
+        <div className="p-4 rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+            {/* Search query input */}
+            <div className="relative md:col-span-2">
+              <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-3" />
+              <input
+                type="text"
+                placeholder="Search slot title or provider name..."
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full pl-10 pr-4 py-2 text-sm rounded-xl bg-surface-50 dark:bg-surface-850 border border-surface-200 dark:border-surface-700 text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-brand-500/50"
+              />
+            </div>
+
+            {/* City dropdown */}
+            <div>
+              <select
+                value={selectedCity}
+                onChange={(e) => {
+                  setSelectedCity(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full px-3 py-2 text-sm rounded-xl bg-surface-50 dark:bg-surface-850 border border-surface-200 dark:border-surface-700 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-brand-500/50"
+              >
+                {CITIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Date Picker */}
+            <div>
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => {
+                  setSelectedDate(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full px-3 py-2 text-sm rounded-xl bg-surface-50 dark:bg-surface-850 border border-surface-200 dark:border-surface-700 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-brand-500/50"
+              />
+            </div>
+          </div>
+
+          {/* Category Pills */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => {
+                  setSelectedCategory(cat);
+                  setPage(1);
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                  selectedCategory === cat
+                    ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-950 shadow-sm'
+                    : 'bg-surface-200 hover:bg-surface-300 dark:bg-surface-800 dark:hover:bg-surface-700 text-stone-700 dark:text-stone-300'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+            {(selectedCategory !== 'All' || selectedCity !== 'All Cities' || selectedDate || searchQuery) && (
+              <button
+                onClick={() => {
+                  setSelectedCategory('All');
+                  setSelectedCity('All Cities');
+                  setSelectedDate('');
+                  setSearchQuery('');
+                  setPage(1);
+                }}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-stone-500 hover:text-stone-900 dark:hover:text-stone-100 underline whitespace-nowrap"
+              >
+                Clear Filters
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Loading Skeleton */}
+      {isLoading && (
+        <div className="space-y-6">
+          {[1, 2].map((i) => (
+            <div key={i} className="space-y-3">
+              <div className="h-6 w-48 bg-surface-200 dark:bg-surface-800 rounded animate-pulse" />
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {[1, 2, 3].map((j) => (
+                  <div
+                    key={j}
+                    className="h-48 rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 animate-pulse"
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Error state */}
+      {isError && (
+        <div className="p-8 text-center rounded-2xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 space-y-3">
+          <AlertCircle className="w-8 h-8 text-red-500 mx-auto" />
+          <h3 className="font-bold text-red-900 dark:text-red-200">Failed to load slots</h3>
+          <p className="text-xs text-red-700 dark:text-red-300">
+            There was an error communicating with the booking database.
+          </p>
+          <button
+            onClick={() => refetch()}
+            className="px-4 py-2 text-xs font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700"
+          >
+            Retry Query
+          </button>
+        </div>
+      )}
+
+      {/* Empty State */}
+      {!isLoading && !isError && slots.length === 0 && (
+        <div className="p-16 text-center rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 space-y-4">
+          <Calendar className="w-10 h-10 text-stone-400 mx-auto" />
+          <div className="space-y-1">
+            <h3 className="text-lg font-bold text-stone-900 dark:text-stone-100">
+              No matching open slots found
+            </h3>
+            <p className="text-sm text-stone-500 dark:text-stone-400 max-w-sm mx-auto">
+              Try widening your search terms, changing the selected date, or selecting another industry category.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Day-Grouped Schedule Layout */}
+      {!isLoading && !isError && slots.length > 0 && (
+        <div className="space-y-10">
+          {Object.entries(groupedSlots).map(([dayLabel, daySlots]) => (
+            <div key={dayLabel} className="space-y-4">
+              {/* Day Header */}
+              <div className="flex items-center gap-3">
+                <span className="w-2.5 h-2.5 rounded-full bg-brand-600" />
+                <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100 tracking-tight">
+                  {dayLabel}
+                </h2>
+                <span className="text-xs font-medium text-stone-400 dark:text-stone-500">
+                  ({daySlots.length} slot{daySlots.length === 1 ? '' : 's'})
+                </span>
+              </div>
+
+              {/* Day Slots Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {daySlots.map((slot) => {
+                  const isFull = slot.remaining_spots <= 0;
+                  return (
+                    <div
+                      key={slot.id}
+                      className="p-5 rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 flex flex-col justify-between space-y-4 hover:border-surface-300 dark:hover:border-surface-700 transition-all shadow-sm"
+                    >
+                      <div className="space-y-2">
+                        {/* Time & Category Badge */}
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-200 dark:bg-surface-800 text-xs font-bold text-stone-800 dark:text-stone-200 tabular-nums">
+                            <Clock className="w-3.5 h-3.5 text-stone-500" />
+                            {formatTimeRange(slot.starts_at, slot.ends_at)}
+                          </span>
+                          <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400">
+                            {slot.category}
+                          </span>
+                        </div>
+
+                        {/* Slot Title */}
+                        <h3 className="font-bold text-base text-stone-900 dark:text-stone-100 leading-snug">
+                          {slot.title}
+                        </h3>
+
+                        {/* Provider & City */}
+                        <div className="flex items-center gap-1.5 text-xs text-stone-600 dark:text-stone-400">
+                          <span className="font-medium text-stone-900 dark:text-stone-200">
+                            {slot.business_name}
+                          </span>
+                          <span>•</span>
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="w-3 h-3 text-stone-400" />
+                            {slot.city}
+                          </span>
+                        </div>
+
+                        {/* Price Note if available */}
+                        {slot.price_note && (
+                          <p className="text-xs text-stone-500 dark:text-stone-400 italic">
+                            {slot.price_note}
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Capacity Bar & Action Button */}
+                      <div className="space-y-3 pt-2 border-t border-surface-200/80 dark:border-surface-800/80">
+                        <CapacityBar
+                          capacity={slot.capacity}
+                          remainingSpots={slot.remaining_spots}
+                        />
+
+                        <button
+                          disabled={isFull}
+                          onClick={() => handleStartBooking(slot)}
+                          className={`w-full py-2.5 px-4 rounded-xl font-semibold text-xs transition-all flex items-center justify-center gap-1.5 ${
+                            isFull
+                              ? 'bg-stone-200 dark:bg-surface-800 text-stone-400 dark:text-stone-600 cursor-not-allowed'
+                              : 'bg-stone-900 hover:bg-stone-800 text-white dark:bg-stone-100 dark:text-stone-950 dark:hover:bg-stone-200 shadow-sm'
+                          }`}
+                        >
+                          {isFull ? (
+                            'Fully Booked'
+                          ) : (
+                            <>
+                              <span>Book Slot</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Pagination Controls */}
+      {data?.pagination && data.pagination.totalPages > 1 && (
+        <div className="flex items-center justify-center gap-2 pt-6">
+          <button
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className="px-3 py-1.5 rounded-lg border border-surface-200 dark:border-surface-800 text-xs font-semibold disabled:opacity-40"
+          >
+            Previous
+          </button>
+          <span className="text-xs font-medium text-stone-500">
+            Page {page} of {data.pagination.totalPages}
+          </span>
+          <button
+            disabled={page >= data.pagination.totalPages}
+            onClick={() => setPage((p) => p + 1)}
+            className="px-3 py-1.5 rounded-lg border border-surface-200 dark:border-surface-800 text-xs font-semibold disabled:opacity-40"
+          >
+            Next
+          </button>
+        </div>
+      )}
+
+      {/* Booking Confirmation Modal with Live 10-Min Hold Countdown */}
+      {isBooking && activeSlot && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
+          <div className="w-full max-w-md bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-3xl p-6 shadow-2xl space-y-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-brand-600 dark:text-brand-400">
+                <CheckCircle className="w-5 h-5" />
+                <span className="font-bold text-sm">Temporary Hold Active</span>
+              </div>
+              <button
+                onClick={() => {
+                  setIsBooking(false);
+                  setActiveSlot(null);
+                  setPendingBooking(null);
+                }}
+                className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="text-xl font-bold text-stone-900 dark:text-stone-100">
+                {activeSlot.title}
+              </h3>
+              <div className="p-3.5 rounded-xl bg-surface-100 dark:bg-surface-800 space-y-2 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-stone-500">Provider:</span>
+                  <span className="font-semibold text-stone-900 dark:text-stone-100">
+                    {activeSlot.business_name}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-stone-500">Timing:</span>
+                  <span className="font-semibold tabular-nums text-stone-900 dark:text-stone-100">
+                    {formatTimeRange(activeSlot.starts_at, activeSlot.ends_at)}
+                  </span>
+                </div>
+                {activeSlot.price_note && (
+                  <div className="flex justify-between">
+                    <span className="text-stone-500">Pricing:</span>
+                    <span className="font-semibold text-stone-900 dark:text-stone-100">
+                      {activeSlot.price_note}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Hold Timer Banner */}
+            {pendingBooking && (
+              <div className="flex items-center justify-between p-3.5 rounded-xl bg-brand-50/80 dark:bg-brand-950/40 border border-brand-200 dark:border-brand-800/60">
+                <HoldCountdown
+                  holdExpiresAt={pendingBooking.hold_expires_at}
+                  onExpire={() => {
+                    showToast('Your 10-minute hold has elapsed', 'error');
+                    setIsBooking(false);
+                  }}
+                />
+              </div>
+            )}
+
+            <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
+              Clicking <strong>Confirm Booking</strong> secures this spot permanently. If not confirmed before the hold timer elapses, the spot returns to the open pool automatically.
+            </p>
+
+            <div className="flex items-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsBooking(false);
+                  setActiveSlot(null);
+                  setPendingBooking(null);
+                }}
+                className="w-1/2 py-2.5 px-4 rounded-xl border border-surface-200 dark:border-surface-800 text-stone-700 dark:text-stone-300 font-semibold text-xs hover:bg-surface-100 dark:hover:bg-surface-800 transition-colors"
+              >
+                Cancel Hold
+              </button>
+              <button
+                type="button"
+                disabled={isConfirming || !pendingBooking}
+                onClick={handleConfirmBooking}
+                className="w-1/2 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
+              >
+                {isConfirming ? 'Confirming...' : 'Confirm Booking'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
