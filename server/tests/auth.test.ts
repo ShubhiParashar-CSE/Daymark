@@ -157,7 +157,6 @@ describe('Authentication API', () => {
     expect(meRes.status).toBe(200);
     expect(meRes.body.user.email).toBe(email);
   });
-});
 
   it('rejects passwords shorter than 8 characters', async () => {
     const res = await request(app)
@@ -179,3 +178,4 @@ describe('Authentication API', () => {
     const res = await request(app).get('/api/slots/not-a-uuid');
     expect(res.status).toBe(400);
   });
+});
