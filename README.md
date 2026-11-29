@@ -352,3 +352,27 @@ the admin):
   sharp orange accent (`brand`). Plus Jakarta Sans type pairing. Dark mode toggled via
   `class` strategy. All design tokens centralised in `tailwind.config.js` and
   `index.css`.
+
+
+## Deployment
+
+- Deploy the frontend to **Vercel**. Set `API_URL` to the public URL of the API service (for example `https://daymark-api.example.com`). `client/vercel.json` rewrites `/api/*` to `${API_URL}/api/*` so browser requests remain same-origin and the httpOnly cookie works.
+- Deploy the API to **Render** or **Railway** using `server/Dockerfile`. Set `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET`, `CLIENT_URL`, `COOKIE_SAMESITE`, and `COOKIE_SECURE` on the service.
+- Use hosted PostgreSQL from **Neon** or **Supabase** and set `DATABASE_URL` to its pooled connection string. The production start command runs migrations automatically.
+
+### Production environment variables
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `DATABASE_URL` | Yes | Hosted PostgreSQL connection string |
+| `JWT_SECRET` | Yes | Long random JWT signing secret |
+| `JWT_EXPIRES_IN` | No | JWT lifetime, default `7d` |
+| `CLIENT_URL` | Yes | Allowed frontend origin for CORS |
+| `COOKIE_SAMESITE` | No | `lax`, `strict`, or `none`; default `lax` |
+| `COOKIE_SECURE` | No | `true`/`false`; defaults to `true` in production |
+| `RATE_LIMIT_AUTH_MAX` | No | Auth attempts per window; default `10` |
+| `RATE_LIMIT_AUTH_WINDOW_MS` | No | Auth window in milliseconds; default `900000` |
+| `RATE_LIMIT_GENERAL_MAX` | No | General API requests per 15-minute window; default `300` |
+| `API_URL` | Vercel only | Public API origin used by `vercel.json` |
+
+Demo passwords in the seed script are for **local seed data only**. Do not reuse or expose them in production deployments.
