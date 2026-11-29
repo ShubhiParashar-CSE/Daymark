@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -46,6 +47,7 @@ const CITIES = ['All Cities', 'Bengaluru', 'Mumbai', 'Delhi NCR', 'Hyderabad'];
 export const BrowseSlotsPage: React.FC = () => {
   const { user } = useAuth();
   const { showToast } = useToast();
+  const queryClient = useQueryClient();
 
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedCity, setSelectedCity] = useState('All Cities');
@@ -116,6 +118,10 @@ export const BrowseSlotsPage: React.FC = () => {
       });
       setPendingBooking(res.booking);
       showToast('Spot reserved! You have 10 minutes to confirm your booking.', 'success');
+      queryClient.invalidateQueries({ queryKey: ['slots'] });
+      queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
+      queryClient.invalidateQueries({ queryKey: ['slots'] });
+      queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
       refetch();
     } catch (err: any) {
       showToast(err.message || 'Unable to reserve spot', 'error');
@@ -222,6 +228,16 @@ export const BrowseSlotsPage: React.FC = () => {
             </div>
           </div>
 
+          {/* Active Filter Chips */}
+          {(selectedCategory !== 'All' || selectedCity !== 'All Cities' || selectedDate || searchQuery) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {selectedCategory !== 'All' && <button onClick={() => setSelectedCategory('All')} className="px-2.5 py-1 rounded-full border border-brand-200 dark:border-brand-800 text-xs text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/40">Category: {selectedCategory} ×</button>}
+              {selectedCity !== 'All Cities' && <button onClick={() => setSelectedCity('All Cities')} className="px-2.5 py-1 rounded-full border border-brand-200 dark:border-brand-800 text-xs text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/40">City: {selectedCity} ×</button>}
+              {selectedDate && <button onClick={() => setSelectedDate('')} className="px-2.5 py-1 rounded-full border border-brand-200 dark:border-brand-800 text-xs text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/40">Date: {selectedDate} ×</button>}
+              {searchQuery && <button onClick={() => setSearchQuery('')} className="px-2.5 py-1 rounded-full border border-brand-200 dark:border-brand-800 text-xs text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/40">Search: {searchQuery} ×</button>}
+            </div>
+          )}
+
           {/* Category Pills */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
             {CATEGORIES.map((cat) => (
@@ -298,13 +314,17 @@ export const BrowseSlotsPage: React.FC = () => {
       {!isLoading && !isError && slots.length === 0 && (
         <div className="p-16 text-center rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 space-y-4">
           <Calendar className="w-10 h-10 text-stone-400 mx-auto" />
-          <div className="space-y-1">
+          <div className="space-y-3">
             <h3 className="text-lg font-bold text-stone-900 dark:text-stone-100">
               No matching open slots found
             </h3>
             <p className="text-sm text-stone-500 dark:text-stone-400 max-w-sm mx-auto">
               Try widening your search terms, changing the selected date, or selecting another industry category.
             </p>
+            <button
+              onClick={() => { setSelectedCategory('All'); setSelectedCity('All Cities'); setSelectedDate(''); setSearchQuery(''); setPage(1); }}
+              className="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold"
+            >Clear filters</button>
           </div>
         </div>
       )}

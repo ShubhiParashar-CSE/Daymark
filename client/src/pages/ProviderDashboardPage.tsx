@@ -29,6 +29,7 @@ export const ProviderDashboardPage: React.FC = () => {
   const [newEndTime, setNewEndTime] = useState('10:00');
   const [newCapacity, setNewCapacity] = useState(3);
   const [newPriceNote, setNewPriceNote] = useState('');
+  const [slotTimeError, setSlotTimeError] = useState('');
 
   // Edit slot state
   const [editingSlot, setEditingSlot] = useState<any | null>(null);
@@ -68,6 +69,12 @@ export const ProviderDashboardPage: React.FC = () => {
 
     const starts_at = new Date(`${newDate}T${newStartTime}:00`).toISOString();
     const ends_at = new Date(`${newDate}T${newEndTime}:00`).toISOString();
+    if (new Date(starts_at) <= new Date()) {
+      setSlotTimeError('Choose a start time in the future.');
+      showToast('Slot start time must be in the future', 'error');
+      return;
+    }
+    setSlotTimeError('');
 
     if (new Date(ends_at) <= new Date(starts_at)) {
       showToast('End time must be after start time', 'error');
@@ -90,6 +97,7 @@ export const ProviderDashboardPage: React.FC = () => {
       setNewTitle('');
       refetchSlots();
       queryClient.invalidateQueries({ queryKey: ['provider-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['slots'] });
     } catch (err: any) {
       showToast(err.message || 'Failed to create slot', 'error');
     }
@@ -113,6 +121,7 @@ export const ProviderDashboardPage: React.FC = () => {
       setEditingSlot(null);
       refetchSlots();
       queryClient.invalidateQueries({ queryKey: ['provider-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['slots'] });
     } catch (err: any) {
       showToast(err.message || 'Failed to update slot', 'error');
     }
@@ -136,6 +145,7 @@ export const ProviderDashboardPage: React.FC = () => {
       );
       refetchSlots();
       queryClient.invalidateQueries({ queryKey: ['provider-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['slots'] });
     } catch (err: any) {
       showToast(err.message || 'Failed to cancel slot', 'error');
     }
@@ -149,6 +159,7 @@ export const ProviderDashboardPage: React.FC = () => {
       refetchAttendees();
       refetchSlots();
       queryClient.invalidateQueries({ queryKey: ['provider-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['slots'] });
     } catch (err: any) {
       showToast(err.message || 'Failed to mark completed', 'error');
     }
@@ -393,12 +404,14 @@ export const ProviderDashboardPage: React.FC = () => {
                 <input
                   type="date"
                   required
+                  min={new Date().toLocaleDateString("en-CA")}
                   value={newDate}
                   onChange={(e) => setNewDate(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl bg-surface-100 dark:bg-surface-800 border border-surface-200 dark:border-surface-700 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-brand-500/50"
                 />
               </div>
 
+              <p className="text-[11px] text-stone-500 dark:text-stone-400">Customers will see this slot on the Browse page once it is in the future.</p>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="font-bold text-stone-700 dark:text-stone-300">Start Time *</label>
@@ -421,6 +434,7 @@ export const ProviderDashboardPage: React.FC = () => {
                   />
                 </div>
               </div>
+              {slotTimeError && <p className="text-xs text-red-600 dark:text-red-400">{slotTimeError}</p>}
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
@@ -484,6 +498,8 @@ export const ProviderDashboardPage: React.FC = () => {
             </div>
 
             <form onSubmit={handleEditSlot} className="space-y-4 text-xs">
+              <div className="text-[11px] text-stone-500 dark:text-stone-400">Current local time: {formatDateTime(editingSlot.starts_at)}</div>
+              <p className="text-[11px] text-stone-500 dark:text-stone-400">Customers will see this slot on the Browse page once it is in the future.</p>
               <div className="space-y-1">
                 <label className="font-bold text-stone-700 dark:text-stone-300">Title</label>
                 <input

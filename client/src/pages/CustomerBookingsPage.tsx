@@ -70,6 +70,8 @@ export const CustomerBookingsPage: React.FC = () => {
     try {
       await apiRequest(`/bookings/${bookingId}/confirm`, { method: 'POST' });
       showToast('Booking successfully confirmed!', 'success');
+      queryClient.invalidateQueries({ queryKey: ['slots'] });
+      queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
       refetch();
     } catch (err: any) {
       showToast(err.message || 'Confirmation failed', 'error');
@@ -84,6 +86,8 @@ export const CustomerBookingsPage: React.FC = () => {
     try {
       await apiRequest(`/bookings/${bookingId}/cancel`, { method: 'POST' });
       showToast('Booking cancelled. The spot has been freed.', 'info');
+      queryClient.invalidateQueries({ queryKey: ['slots'] });
+      queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
       refetch();
     } catch (err: any) {
       showToast(err.message || 'Cancellation failed', 'error');
@@ -120,6 +124,8 @@ export const CustomerBookingsPage: React.FC = () => {
       });
       showToast('Appointment successfully rescheduled!', 'success');
       setRescheduleBooking(null);
+      queryClient.invalidateQueries({ queryKey: ['slots'] });
+      queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
       refetch();
     } catch (err: any) {
       showToast(err.message || 'Reschedule failed', 'error');

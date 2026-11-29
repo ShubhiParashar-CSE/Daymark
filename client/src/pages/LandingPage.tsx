@@ -1,4 +1,6 @@
 import React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { apiRequest } from '../api/client';
 import { Link, useNavigate } from 'react-router-dom';
 import { Calendar, ShieldCheck, Zap, ArrowRight, Building2, MapPin, Users } from 'lucide-react';
 
@@ -11,6 +13,10 @@ const CATEGORIES = [
 
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
+  const { data: upcoming, isLoading } = useQuery({
+    queryKey: ['slots', 'landing', 6],
+    queryFn: () => apiRequest<{ slots: any[] }>('/slots?limit=6'),
+  });
 
   return (
     <div className="space-y-20 pb-20">
@@ -46,6 +52,31 @@ export const LandingPage: React.FC = () => {
             </Link>
           </div>
         </div>
+      </section>
+
+      {/* Upcoming Slots */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">Upcoming slots</h2>
+            <p className="text-stone-500 dark:text-stone-400 text-sm mt-1">Available appointments you can book now.</p>
+          </div>
+          <Link to="/slots" className="text-sm font-semibold text-brand-600 dark:text-brand-400 hover:underline inline-flex items-center gap-1">View all <ArrowRight className="w-4 h-4" /></Link>
+        </div>
+        {isLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">{[1,2,3].map(i => <div key={i} className="h-36 rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 animate-pulse" />)}</div>
+        ) : upcoming?.slots?.length ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">{upcoming.slots.slice(0,6).map((slot:any) => (
+            <Link key={slot.id} to="/slots" className="p-5 rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 hover:border-brand-500/50 transition-all space-y-3">
+              <h3 className="font-bold text-stone-900 dark:text-stone-100">{slot.title}</h3>
+              <p className="text-xs text-stone-500 dark:text-stone-400 flex items-center gap-1"><Calendar className="w-3.5 h-3.5" />{new Date(slot.starts_at).toLocaleString('en-IN')}</p>
+              <p className="text-xs text-stone-500 dark:text-stone-400 flex items-center gap-1"><Building2 className="w-3.5 h-3.5" />{slot.business_name}</p>
+              <p className="text-xs text-stone-500 dark:text-stone-400 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{slot.city} • {slot.remaining_spots} spot{slot.remaining_spots === 1 ? '' : 's'} left</p>
+            </Link>
+          ))}</div>
+        ) : (
+          <div className="p-8 text-center rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 text-sm text-stone-500 dark:text-stone-400">No upcoming slots are available right now.</div>
+        )}
       </section>
 
       {/* Category Explorer */}
