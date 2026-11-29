@@ -8,6 +8,9 @@ export const CreateSlotSchema = z.object({
   ends_at: z.string().datetime({ message: 'ends_at must be a valid ISO 8601 datetime' }),
   capacity: z.number().int().positive('Capacity must be an integer greater than 0'),
   price_note: z.string().nullable().optional(),
+}).refine((data) => new Date(data.starts_at) > new Date(), {
+  message: 'Slot start time must be in the future',
+  path: ['starts_at'],
 }).refine((data) => new Date(data.ends_at) > new Date(data.starts_at), {
   message: 'Slot end time must be after start time',
   path: ['ends_at'],
@@ -20,6 +23,12 @@ export const UpdateSlotSchema = z.object({
   capacity: z.number().int().positive().optional(),
   price_note: z.string().nullable().optional(),
   status: z.enum(['open', 'cancelled']).optional(),
+}).refine((data) => {
+  if (data.starts_at) return new Date(data.starts_at) > new Date();
+  return true;
+}, {
+  message: 'Slot start time must be in the future',
+  path: ['starts_at'],
 }).refine((data) => {
   if (data.starts_at && data.ends_at) {
     return new Date(data.ends_at) > new Date(data.starts_at);
@@ -124,6 +133,9 @@ export async function getProviderSlots(providerId: string) {
 }
 
 export async function createSlot(providerId: string, input: z.infer<typeof CreateSlotSchema>) {
+  if (new Date(input.starts_at) <= new Date()) {
+    const error: any = new Error('Slot start time must be in the future'); error.statusCode = 400; throw error;
+  }
   const res = await query<Slot>(
     `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, price_note, status)
      VALUES ($1, $2, $3, $4, $5, $6, 'open')
@@ -146,6 +158,9 @@ export async function updateSlot(
   input: z.infer<typeof UpdateSlotSchema>
 ) {
   return withTransaction(async (client) => {
+    if (input.starts_at && new Date(input.starts_at) <= new Date()) {
+      const error: any = new Error('Slot start time must be in the future'); error.statusCode = 400; throw error;
+    }
     // Lock slot row FOR UPDATE to prevent race conditions during capacity check
     const slotRes = await client.query<Slot>(
       'SELECT * FROM slots WHERE id = $1 AND provider_id = $2 FOR UPDATE',

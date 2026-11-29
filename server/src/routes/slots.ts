@@ -1,4 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import { validateUuidParam } from '../middleware/validateUuid.js';
 import { searchOpenSlots, getSlotById } from '../services/bookingEngine.js';
 
 const router = Router();
@@ -20,7 +21,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   }
 });
 
-router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
+router.get('/:id', validateUuidParam('id'), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const slot = await getSlotById(req.params.id as string);
     res.json({ slot });

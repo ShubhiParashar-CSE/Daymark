@@ -4,13 +4,15 @@ import { z } from 'zod';
 import { query, withTransaction } from '../db/index.js';
 import { AuthUserPayload, User, Provider, UserRole } from '../types/index.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'daymark_default_secret_key_change_me_in_prod';
+const JWT_SECRET = process.env.JWT_SECRET || (process.env.NODE_ENV === 'production' ? '' : 'daymark_development_secret_only');
+if (process.env.NODE_ENV === 'production' && !JWT_SECRET) throw new Error('JWT_SECRET is required when NODE_ENV=production');
+if (!process.env.JWT_SECRET) console.warn('WARNING: JWT_SECRET is not set; using a development-only fallback');
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 
 export const SignupSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
   email: z.string().email('Invalid email address').toLowerCase(),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
   role: z.enum(['customer', 'provider'] as const),
   // Provider-specific fields:
   business_name: z.string().optional(),

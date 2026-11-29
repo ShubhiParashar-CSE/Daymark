@@ -1,5 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
+import { validateUuidParam } from '../middleware/validateUuid.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import {
   createBooking,
@@ -34,7 +35,7 @@ router.post('/', requireRole('customer'), async (req: Request, res: Response, ne
 });
 
 // Confirm pending hold (Customer only)
-router.post('/:id/confirm', requireRole('customer'), async (req: Request, res: Response, next: NextFunction) => {
+router.post('/:id/confirm', validateUuidParam('id'), requireRole('customer'), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const booking = await confirmBooking(req.user!.userId, req.params.id as string);
     res.status(200).json({
@@ -47,7 +48,7 @@ router.post('/:id/confirm', requireRole('customer'), async (req: Request, res: R
 });
 
 // Cancel booking (Customer or Provider or Admin)
-router.post('/:id/cancel', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.post('/:id/cancel', validateUuidParam('id'), requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const booking = await cancelBooking(req.user!.userId, req.user!.role, req.params.id as string);
     res.status(200).json({
@@ -60,7 +61,7 @@ router.post('/:id/cancel', requireAuth, async (req: Request, res: Response, next
 });
 
 // Reschedule booking (Customer only)
-router.post('/:id/reschedule', requireRole('customer'), async (req: Request, res: Response, next: NextFunction) => {
+router.post('/:id/reschedule', validateUuidParam('id'), requireRole('customer'), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { new_slot_id } = RescheduleBookingSchema.parse(req.body);
     const result = await rescheduleBooking(req.user!.userId, req.params.id as string, new_slot_id);

@@ -106,6 +106,18 @@ describe('Provider Slots & Management API', () => {
     testSlotId = res.body.slot.id;
   });
 
+  it('rejects creating a slot that starts in the past', async () => {
+    const past = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const ends = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    const res = await request(app)
+      .post('/api/provider/slots')
+      .set('Cookie', providerCookie)
+      .send({ title: 'Past Slot', starts_at: past, ends_at: ends, capacity: 2 });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toContain('future');
+  });
+
   it('allows provider to list their slots with remaining capacity', async () => {
     const res = await request(app)
       .get('/api/provider/slots')

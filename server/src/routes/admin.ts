@@ -1,4 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import { validateUuidParam } from '../middleware/validateUuid.js';
 import { requireRole } from '../middleware/auth.js';
 import { query } from '../db/index.js';
 
@@ -22,7 +23,7 @@ router.get('/users', async (req: Request, res: Response, next: NextFunction) => 
 });
 
 // Toggle user active status (deactivate/reactivate)
-router.patch('/users/:id/toggle-active', async (req: Request, res: Response, next: NextFunction) => {
+router.patch('/users/:id/toggle-active', validateUuidParam('id'), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const targetUserId = req.params.id as string;
 

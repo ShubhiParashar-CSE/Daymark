@@ -4,10 +4,15 @@ import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
 
+const sameSite = (process.env.COOKIE_SAMESITE || 'lax').toLowerCase();
+const secure = process.env.COOKIE_SECURE
+  ? process.env.COOKIE_SECURE.toLowerCase() === 'true'
+  : process.env.NODE_ENV === 'production';
+
 const COOKIE_OPTIONS = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax' as const,
+  secure,
+  sameSite: (['lax', 'strict', 'none'].includes(sameSite) ? sameSite : 'lax') as 'lax' | 'strict' | 'none',
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
 };
 
@@ -21,7 +26,6 @@ router.post('/signup', async (req: Request, res: Response, next: NextFunction) =
       message: 'Signup successful',
       user,
       provider,
-      token,
     });
   } catch (err) {
     next(err);
@@ -38,7 +42,6 @@ router.post('/login', async (req: Request, res: Response, next: NextFunction) =>
       message: 'Login successful',
       user,
       provider,
-      token,
     });
   } catch (err) {
     next(err);
@@ -48,8 +51,8 @@ router.post('/login', async (req: Request, res: Response, next: NextFunction) =>
 router.post('/logout', (req: Request, res: Response) => {
   res.clearCookie('daymark_token', {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    secure: COOKIE_OPTIONS.secure,
+    sameSite: COOKIE_OPTIONS.sameSite,
   });
   res.status(200).json({ message: 'Logged out successfully' });
 });

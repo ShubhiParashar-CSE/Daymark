@@ -158,3 +158,24 @@ describe('Authentication API', () => {
     expect(meRes.body.user.email).toBe(email);
   });
 });
+
+  it('rejects passwords shorter than 8 characters', async () => {
+    const res = await request(app)
+      .post('/api/auth/signup')
+      .send({ name: 'Short Password', email: `short_${Date.now()}@example.com`, password: 'short12', role: 'customer' });
+    expect(res.status).toBe(400);
+  });
+
+  it('does not return a JWT in auth JSON bodies', async () => {
+    const res = await request(app)
+      .post('/api/auth/signup')
+      .send({ name: 'Cookie Only', email: `cookie_${Date.now()}@example.com`, password: 'password123', role: 'customer' });
+    expect(res.status).toBe(201);
+    expect(res.body.token).toBeUndefined();
+    expect(res.headers['set-cookie'][0]).toContain('HttpOnly');
+  });
+
+  it('rejects malformed UUID route params with 400', async () => {
+    const res = await request(app).get('/api/slots/not-a-uuid');
+    expect(res.status).toBe(400);
+  });

@@ -1,4 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import { validateUuidParam } from '../middleware/validateUuid.js';
 import { requireRole } from '../middleware/auth.js';
 import {
   getProviderByUserId,
@@ -54,7 +55,7 @@ router.post('/slots', async (req: Request, res: Response, next: NextFunction) =>
   }
 });
 
-router.patch('/slots/:id', async (req: Request, res: Response, next: NextFunction) => {
+router.patch('/slots/:id', validateUuidParam('id'), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const provider = await getProvider(req);
     const validated = UpdateSlotSchema.parse(req.body);
@@ -65,7 +66,7 @@ router.patch('/slots/:id', async (req: Request, res: Response, next: NextFunctio
   }
 });
 
-router.post('/slots/:id/cancel', async (req: Request, res: Response, next: NextFunction) => {
+router.post('/slots/:id/cancel', validateUuidParam('id'), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const provider = await getProvider(req);
     const result = await cancelSlot(provider.id, req.params.id as string);
@@ -78,7 +79,7 @@ router.post('/slots/:id/cancel', async (req: Request, res: Response, next: NextF
   }
 });
 
-router.get('/slots/:id/bookings', async (req: Request, res: Response, next: NextFunction) => {
+router.get('/slots/:id/bookings', validateUuidParam('id'), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const provider = await getProvider(req);
     const bookings = await getSlotBookings(provider.id, req.params.id as string);
@@ -88,7 +89,7 @@ router.get('/slots/:id/bookings', async (req: Request, res: Response, next: Next
   }
 });
 
-router.post('/bookings/:id/complete', async (req: Request, res: Response, next: NextFunction) => {
+router.post('/bookings/:id/complete', validateUuidParam('id'), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const provider = await getProvider(req);
     const booking = await markBookingCompleted(provider.id, req.params.id as string);
