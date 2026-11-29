@@ -156,6 +156,15 @@ export async function createBooking(customerId: string, slotId: string): Promise
 
     const slot = slotRes.rows[0];
 
+    // Reclaim this customer's elapsed hold before active/unique checks run.
+    await client.query(
+      `UPDATE bookings
+       SET status = 'expired', updated_at = NOW()
+       WHERE slot_id = $1 AND customer_id = $2
+         AND status = 'pending' AND hold_expires_at <= NOW()`,
+      [slotId, customerId]
+    );
+
     // 2. Check if slot is open
     if (slot.status !== 'open') {
       const error: any = new Error('This slot has been cancelled and is no longer available');
@@ -290,13 +299,12 @@ export async function cancelBooking(
   bookingId: string
 ): Promise<Booking> {
   return withTransaction(async (client: PoolClient) => {
-    // Lock booking row FOR UPDATE
+    // Lock only the booking row; permission checks use separate owner lookups below.
     const bookingRes = await client.query(
-      `SELECT b.*, s.provider_id, p.user_id as provider_user_id
+      `SELECT b.*
        FROM bookings b
-       JOIN slots s ON b.slot_id = s.id
-       JOIN providers p ON s.provider_id = p.id
-       WHERE b.id = $1 FOR UPDATE`,
+       WHERE b.id = $1
+       FOR UPDATE OF b`,
       [bookingId]
     );
 
@@ -308,9 +316,19 @@ export async function cancelBooking(
 
     const booking = bookingRes.rows[0];
 
+    let isOwnerProvider = false;
+    if (userRole === 'provider') {
+      const ownerRes = await client.query(
+        `SELECT p.user_id
+         FROM slots s JOIN providers p ON p.id = s.provider_id
+         WHERE s.id = $1`,
+        [booking.slot_id]
+      );
+      isOwnerProvider = !!ownerRes.rowCount && ownerRes.rowCount > 0 && ownerRes.rows[0].user_id === userId;
+    }
+
     // Permission check: customer owning the booking, provider owning the slot, or admin
     const isOwnerCustomer = userRole === 'customer' && booking.customer_id === userId;
-    const isOwnerProvider = userRole === 'provider' && booking.provider_user_id === userId;
     const isAdmin = userRole === 'admin';
 
     if (!isOwnerCustomer && !isOwnerProvider && !isAdmin) {
@@ -327,7 +345,6 @@ export async function cancelBooking(
       throw error;
     }
 
-    // Validate transition
     validateTransition(booking.status, 'cancelled');
 
     const updatedRes = await client.query<Booking>(
@@ -382,6 +399,18 @@ export async function rescheduleBooking(
       throw error;
     }
 
+    if (booking.status === 'pending') {
+      if (!booking.hold_expires_at || new Date(booking.hold_expires_at) <= new Date()) {
+        await client.query(
+          "UPDATE bookings SET status = 'expired', updated_at = NOW() WHERE id = $1",
+          [bookingId]
+        );
+        const error: any = new Error('The 10-minute hold for this pending booking has expired and cannot be rescheduled');
+        error.statusCode = 409;
+        throw error;
+      }
+    }
+
     const oldSlotId = booking.slot_id;
     if (oldSlotId === newSlotId) {
       const error: any = new Error('You are already booked for this slot');
@@ -415,6 +444,14 @@ export async function rescheduleBooking(
       error.statusCode = 400;
       throw error;
     }
+
+    await client.query(
+      `UPDATE bookings
+       SET status = 'expired', updated_at = NOW()
+       WHERE slot_id = $1 AND customer_id = $2
+         AND status = 'pending' AND hold_expires_at <= NOW()`,
+      [newSlotId, customerId]
+    );
 
     // Check customer does not already have another active booking on target slot
     const existingOnTarget = await client.query(

@@ -28,7 +28,7 @@ export function errorHandler(
   if (err.code === '23505') {
     return res.status(409).json({
       error: 'Conflict',
-      message: err.detail || 'A resource with this identifier already exists',
+      message: 'You already have an active booking for this slot',
     });
   }
 

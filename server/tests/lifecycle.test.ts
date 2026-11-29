@@ -301,4 +301,66 @@ describe('Booking Lifecycle, Expiry, Reschedule & Permissions', () => {
 
     expect(cancelRes.status).toBe(403);
   });
+
+  it('Re-booking: expired hold can be rebooked immediately before the sweep', async () => {
+    const sRes = await query(
+      `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)
+       VALUES ($1, 'Immediate Rebook Slot', NOW() + INTERVAL '2 days', NOW() + INTERVAL '2 days 1 hour', 1, 'open')
+       RETURNING id`,
+      [providerId]
+    );
+    const slotId = sRes.rows[0].id;
+
+    const first = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', customer1Cookie)
+      .send({ slot_id: slotId });
+    expect(first.status).toBe(201);
+
+    await query(
+      `UPDATE bookings SET hold_expires_at = NOW() - INTERVAL '1 minute' WHERE id = $1`,
+      [first.body.booking.id]
+    );
+
+    const rebook = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', customer1Cookie)
+      .send({ slot_id: slotId });
+
+    expect(rebook.status).toBe(201);
+    expect(rebook.body.booking.status).toBe('pending');
+  });
+
+  it('Reschedule: expired pending hold is rejected with 409', async () => {
+    const sourceRes = await query(
+      `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)
+       VALUES ($1, 'Expired Reschedule Source', NOW() + INTERVAL '3 days', NOW() + INTERVAL '3 days 1 hour', 1, 'open')
+       RETURNING id`,
+      [providerId]
+    );
+    const targetRes = await query(
+      `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)
+       VALUES ($1, 'Expired Reschedule Target', NOW() + INTERVAL '4 days', NOW() + INTERVAL '4 days 1 hour', 1, 'open')
+       RETURNING id`,
+      [providerId]
+    );
+
+    const bookingRes = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', customer1Cookie)
+      .send({ slot_id: sourceRes.rows[0].id });
+
+    await query(
+      `UPDATE bookings SET hold_expires_at = NOW() - INTERVAL '1 minute' WHERE id = $1`,
+      [bookingRes.body.booking.id]
+    );
+
+    const rescheduleRes = await request(app)
+      .post(`/api/bookings/${bookingRes.body.booking.id}/reschedule`)
+      .set('Cookie', customer1Cookie)
+      .send({ new_slot_id: targetRes.rows[0].id });
+
+    expect(rescheduleRes.status).toBe(409);
+    expect(rescheduleRes.body.message).toContain('expired');
+  });
 });
