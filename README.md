@@ -78,6 +78,18 @@ npm run dev        # Vite dev server on :5173, proxies /api to :5000
 
 Open [http://localhost:5173](http://localhost:5173) in your browser.
 
+## Interface Screenshots
+
+The refreshed interface uses a restrained lavender accent, appointment-focused date and capacity views, and responsive layouts.
+
+| Screen | Preview |
+| --- | --- |
+| Landing | ![Daymark landing page](docs/screenshots/landing.png) |
+| Browse appointments | ![Browse appointments](docs/screenshots/browse.png) |
+| Booking hold | ![Appointment hold countdown](docs/screenshots/booking-hold.png) |
+| My bookings | ![My appointments](docs/screenshots/my-bookings.png) |
+| Provider dashboard | ![Provider schedule dashboard](docs/screenshots/provider-dashboard.png) |
+
 ### 5. Production build
 
 ```bash
