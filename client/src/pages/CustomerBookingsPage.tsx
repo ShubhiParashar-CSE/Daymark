@@ -147,10 +147,11 @@ export const CustomerBookingsPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-8">
       <div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-stone-900 dark:text-stone-100">
-          My Bookings
+        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-700 dark:text-brand-400">Your plans</span>
+        <h1 className="font-display text-5xl md:text-6xl text-stone-900 dark:text-stone-100 mt-1">
+          My appointments
         </h1>
         <p className="text-stone-500 dark:text-stone-400 text-sm mt-1">
           Review, confirm pending holds, cancel, or atomically reschedule your appointments.
@@ -158,15 +159,15 @@ export const CustomerBookingsPage: React.FC = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-surface-200 dark:border-surface-800 pb-3">
+      <div className="flex w-fit items-center gap-1 rounded-full bg-surface-200 dark:bg-surface-900 p-1">
         {(['active', 'completed', 'cancelled', 'all'] as const).map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold capitalize transition-all ${
+            className={`min-h-11 px-4 py-2 rounded-full text-xs font-bold capitalize transition-all ${
               activeTab === tab
-                ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-950 shadow-sm'
-                : 'text-stone-600 dark:text-stone-400 hover:bg-surface-200 dark:hover:bg-surface-800'
+                ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-950'
+                : 'text-stone-600 dark:text-stone-400 hover:bg-surface-100 dark:hover:bg-surface-800'
             }`}
           >
             {tab === 'active' ? 'Active & Pending' : tab}
@@ -208,7 +209,7 @@ export const CustomerBookingsPage: React.FC = () => {
             return (
               <div
                 key={b.id}
-                className="p-5 rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 flex flex-col md:flex-row md:items-center justify-between gap-5 transition-all shadow-sm"
+                className="p-5 md:p-6 rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 flex flex-col md:flex-row md:items-center justify-between gap-5 transition-all hover:border-brand-300"
               >
                 <div className="space-y-2">
                   <div className="flex items-center gap-2.5">
@@ -269,7 +270,7 @@ export const CustomerBookingsPage: React.FC = () => {
                   {isPending && (
                     <button
                       onClick={() => handleConfirmPending(b.id)}
-                      className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm transition-all"
+                      className="min-h-11 px-5 py-2 rounded-full bg-stone-900 hover:bg-stone-800 text-white dark:bg-stone-100 dark:text-stone-950 font-semibold text-xs transition-all"
                     >
                       Confirm Now
                     </button>
@@ -278,7 +279,7 @@ export const CustomerBookingsPage: React.FC = () => {
                   {isCancelable && (
                     <button
                       onClick={() => handleOpenReschedule(b)}
-                      className="px-3.5 py-2 rounded-xl bg-surface-200 hover:bg-surface-300 dark:bg-surface-800 dark:hover:bg-surface-700 text-stone-800 dark:text-stone-200 font-semibold text-xs transition-colors flex items-center gap-1.5"
+                      className="min-h-11 px-4 py-2 rounded-full bg-surface-200 hover:bg-surface-300 dark:bg-surface-800 dark:hover:bg-surface-700 text-stone-800 dark:text-stone-200 font-semibold text-xs transition-colors flex items-center gap-1.5"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
                       <span>Reschedule</span>
@@ -288,7 +289,7 @@ export const CustomerBookingsPage: React.FC = () => {
                   {isCancelable && (
                     <button
                       onClick={() => handleCancelBooking(b.id)}
-                      className="px-3.5 py-2 rounded-xl border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 font-semibold text-xs transition-colors"
+                      className="min-h-11 px-4 py-2 rounded-full border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/20 font-semibold text-xs transition-colors"
                     >
                       Cancel
                     </button>
@@ -303,7 +304,7 @@ export const CustomerBookingsPage: React.FC = () => {
       {/* Reschedule Modal */}
       {rescheduleBooking && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-lg bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-3xl p-6 shadow-2xl space-y-6">
+          <div className="w-full max-w-lg bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-3xl p-6 shadow-[var(--shadow-soft)] space-y-6">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-lg font-bold text-stone-900 dark:text-stone-100">
@@ -352,7 +353,7 @@ export const CustomerBookingsPage: React.FC = () => {
                       key={s.id}
                       className={`flex items-center justify-between p-3 rounded-xl border text-xs cursor-pointer transition-all ${
                         selectedNewSlotId === s.id
-                          ? 'border-brand-500 bg-brand-50/50 dark:bg-brand-950/30'
+                          ? 'border-brand-500 bg-brand-100 dark:bg-brand-100/20'
                           : 'border-surface-200 dark:border-surface-800 hover:bg-surface-100 dark:hover:bg-surface-800'
                       }`}
                     >
@@ -385,7 +386,7 @@ export const CustomerBookingsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setRescheduleBooking(null)}
-                className="w-1/2 py-2.5 px-4 rounded-xl border border-surface-200 dark:border-surface-800 text-stone-700 dark:text-stone-300 font-semibold text-xs hover:bg-surface-100 dark:hover:bg-surface-800 transition-colors"
+                className="min-h-11 w-1/2 py-2.5 px-4 rounded-full border border-surface-200 dark:border-surface-800 text-stone-700 dark:text-stone-300 font-semibold text-xs hover:bg-surface-100 dark:hover:bg-surface-800 transition-colors"
               >
                 Keep Current
               </button>
@@ -393,7 +394,7 @@ export const CustomerBookingsPage: React.FC = () => {
                 type="button"
                 disabled={isRescheduling || !selectedNewSlotId}
                 onClick={handleSubmitReschedule}
-                className="w-1/2 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
+                className="min-h-11 w-1/2 py-2.5 px-4 rounded-full bg-stone-900 hover:bg-stone-800 text-white dark:bg-stone-100 dark:text-stone-950 font-semibold text-xs transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
                 {isRescheduling ? 'Moving Spot...' : 'Confirm Reschedule'}
               </button>

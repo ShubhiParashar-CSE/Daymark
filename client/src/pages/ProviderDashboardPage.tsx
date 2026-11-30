@@ -185,14 +185,14 @@ export const ProviderDashboardPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-10">
       {/* Studio Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <span className="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">
             Provider Studio
           </span>
-          <h1 className="text-3xl font-extrabold tracking-tight text-stone-900 dark:text-stone-100">
+          <h1 className="font-display text-5xl md:text-6xl text-stone-900 dark:text-stone-100">
             {provider?.business_name || 'Business Dashboard'}
           </h1>
           <p className="text-stone-500 dark:text-stone-400 text-sm mt-1">
@@ -207,7 +207,7 @@ export const ProviderDashboardPage: React.FC = () => {
             setNewDate(tmrw.toISOString().split('T')[0]);
             setIsCreatingSlot(true);
           }}
-          className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm flex items-center gap-2 self-start md:self-auto transition-all"
+          className="min-h-11 px-5 py-2.5 rounded-full bg-stone-900 hover:bg-stone-800 text-white dark:bg-stone-100 dark:text-stone-950 font-semibold text-xs flex items-center gap-2 self-start md:self-auto transition-all"
         >
           <Plus className="w-4 h-4" />
           <span>Publish New Slot</span>
@@ -216,17 +216,17 @@ export const ProviderDashboardPage: React.FC = () => {
 
       {/* Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-5 rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 space-y-2">
-          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
+        <div className="p-5 rounded-3xl bg-stone-900 text-white dark:bg-black border border-stone-900 space-y-2">
+          <div className="flex items-center justify-between text-white/65">
             <span className="text-xs font-bold uppercase tracking-wider">Upcoming Open Slots</span>
-            <CalendarDays className="w-4 h-4 text-brand-600" />
+            <CalendarDays className="w-4 h-4 text-brand-300" />
           </div>
-          <p className="text-3xl font-extrabold text-stone-900 dark:text-stone-100 tabular-nums">
+          <p className="text-4xl font-bold text-white tabular-nums">
             {metrics.upcomingSlotsCount}
           </p>
         </div>
 
-        <div className="p-5 rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 space-y-2">
+        <div className="p-5 rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 space-y-2">
           <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
             <span className="text-xs font-bold uppercase tracking-wider">Today's Appointments</span>
             <Clock className="w-4 h-4 text-emerald-600" />
@@ -236,7 +236,7 @@ export const ProviderDashboardPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="p-5 rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 space-y-2">
+        <div className="p-5 rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 space-y-2">
           <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
             <span className="text-xs font-bold uppercase tracking-wider">Total Active Bookings</span>
             <Users className="w-4 h-4 text-amber-600" />
@@ -284,7 +284,7 @@ export const ProviderDashboardPage: React.FC = () => {
               return (
                 <div
                   key={slot.id}
-                  className={`p-5 rounded-2xl bg-surface-100 dark:bg-surface-900 border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 ${
+                  className={`p-5 rounded-3xl bg-surface-100 dark:bg-surface-900 border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 ${
                     isCancelled
                       ? 'border-surface-200 dark:border-surface-800 opacity-60'
                       : 'border-surface-200 dark:border-surface-800 shadow-sm'
@@ -332,7 +332,7 @@ export const ProviderDashboardPage: React.FC = () => {
                   <div className="flex items-center gap-2 md:w-1/3 md:justify-end">
                     <button
                       onClick={() => setViewingSlotAttendees(slot)}
-                      className="px-3 py-1.5 rounded-lg bg-surface-200 hover:bg-surface-300 dark:bg-surface-800 dark:hover:bg-surface-700 text-stone-800 dark:text-stone-200 font-semibold text-xs flex items-center gap-1.5 transition-colors"
+                      className="min-h-11 px-4 py-2 rounded-full bg-surface-200 hover:bg-surface-300 dark:bg-surface-800 dark:hover:bg-surface-700 text-stone-800 dark:text-stone-200 font-semibold text-xs flex items-center gap-1.5 transition-colors"
                     >
                       <Users className="w-3.5 h-3.5" />
                       <span>Attendees ({slot.active_bookings_count || 0})</span>
@@ -373,7 +373,7 @@ export const ProviderDashboardPage: React.FC = () => {
       {/* Create Slot Modal */}
       {isCreatingSlot && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-3xl p-6 shadow-2xl space-y-5">
+          <div className="w-full max-w-md bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-3xl p-6 shadow-[var(--shadow-soft)] space-y-5">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-stone-900 dark:text-stone-100">
                 Publish Appointment Slot
@@ -484,7 +484,7 @@ export const ProviderDashboardPage: React.FC = () => {
       {/* Edit Slot Modal */}
       {editingSlot && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-3xl p-6 shadow-2xl space-y-5">
+          <div className="w-full max-w-md bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-3xl p-6 shadow-[var(--shadow-soft)] space-y-5">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-stone-900 dark:text-stone-100">
                 Edit Slot Details
@@ -561,17 +561,16 @@ export const ProviderDashboardPage: React.FC = () => {
       {/* Attendees Drawer / Modal */}
       {viewingSlotAttendees && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-lg bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-3xl p-6 shadow-2xl space-y-5">
-            <div className="flex items-center justify-between">
+          <div className="w-full max-w-lg bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-3xl p-6 shadow-[var(--shadow-soft)] space-y-5">
+            <div className="-m-6 mb-0 rounded-t-3xl bg-stone-900 text-white p-6 flex items-start justify-between">
               <div>
-                <h3 className="text-lg font-bold text-stone-900 dark:text-stone-100">
-                  Slot Attendees
-                </h3>
-                <p className="text-xs text-stone-500">{viewingSlotAttendees.title}</p>
+                <p className="text-[10px] uppercase tracking-[0.14em] font-bold text-white/55">Attendee list</p>
+                <h3 className="text-lg font-bold mt-1">{viewingSlotAttendees.title}</h3>
               </div>
               <button
                 onClick={() => setViewingSlotAttendees(null)}
-                className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200"
+                className="w-11 h-11 rounded-full text-white/70 hover:bg-white/10 hover:text-white"
+                aria-label="Close attendee list"
               >
                 <X className="w-5 h-5" />
               </button>
