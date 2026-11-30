@@ -54,12 +54,14 @@ export const BrowseSlotsPage: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
+  const [selectedSlot, setSelectedSlot] = useState<SlotItem | null>(null);
 
   // Booking modal state
   const [activeSlot, setActiveSlot] = useState<SlotItem | null>(null);
   const [isBooking, setIsBooking] = useState(false);
   const [pendingBooking, setPendingBooking] = useState<any | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
+  const [slotConflictMessage, setSlotConflictMessage] = useState('');
 
   // Fetch slots with TanStack Query
   const { data, isLoading, isError, refetch } = useQuery({
@@ -81,6 +83,9 @@ export const BrowseSlotsPage: React.FC = () => {
   });
 
   const slots = data?.slots || [];
+  const summarySlot = selectedSlot && slots.some((slot) => slot.id === selectedSlot.id)
+    ? selectedSlot
+    : slots.find((slot) => slot.remaining_spots > 0) || slots[0];
 
   const dateStrip = Array.from({ length: 14 }, (_, index) => {
     const date = new Date();
@@ -122,6 +127,7 @@ export const BrowseSlotsPage: React.FC = () => {
     setActiveSlot(slot);
     setIsBooking(true);
     setPendingBooking(null);
+    setSlotConflictMessage('');
 
     try {
       const res = await apiRequest('/bookings', {
@@ -136,7 +142,11 @@ export const BrowseSlotsPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
       refetch();
     } catch (err: any) {
-      showToast(err.message || 'Unable to reserve spot', 'error');
+      if (err.status === 409) {
+        setSlotConflictMessage('That time was just taken. Choose another opening from the schedule.');
+      } else {
+        showToast(err.message || 'Unable to reserve spot', 'error');
+      }
       setIsBooking(false);
       setActiveSlot(null);
     }
@@ -204,7 +214,7 @@ export const BrowseSlotsPage: React.FC = () => {
                   key={key}
                   type="button"
                   aria-pressed={selected}
-                  onClick={() => { setSelectedDate(selected ? '' : key); setPage(1); }}
+                  onClick={() => { setSelectedDate(key); setPage(1); }}
                   className={`min-w-[74px] min-h-[80px] shrink-0 rounded-2xl border px-3 py-2 text-center transition-colors ${selected ? 'border-brand-300 bg-brand-100 text-stone-900 dark:border-brand-300 dark:bg-brand-100 dark:text-stone-900' : 'border-surface-200 bg-surface-50 text-stone-700 hover:border-brand-300 dark:border-surface-800 dark:bg-surface-900 dark:text-stone-300'}`}
                 >
                   <span className="block text-[10px] font-semibold uppercase">{index === 0 ? 'Today' : date.toLocaleDateString('en-IN', { weekday: 'short' })}</span>
@@ -318,7 +328,7 @@ export const BrowseSlotsPage: React.FC = () => {
           {[1, 2].map((i) => (
             <div key={i} className="space-y-3">
               <div className="h-6 w-48 bg-surface-200 dark:bg-surface-800 rounded animate-pulse" />
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4">
                 {[1, 2, 3].map((j) => (
                   <div
                     key={j}
@@ -369,6 +379,7 @@ export const BrowseSlotsPage: React.FC = () => {
 
       {/* Day-Grouped Schedule Layout */}
       {!isLoading && !isError && slots.length > 0 && (
+        <div className="grid lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start pb-64 lg:pb-0">
         <div className="space-y-10">
           {Object.entries(groupedSlots).map(([dayLabel, daySlots]) => (
             <div key={dayLabel} className="space-y-4">
@@ -384,13 +395,13 @@ export const BrowseSlotsPage: React.FC = () => {
               </div>
 
               {/* Day Slots Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4">
                 {daySlots.map((slot) => {
                   const isFull = slot.remaining_spots <= 0;
                   return (
                     <div
                       key={slot.id}
-                      className={`p-5 rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 flex flex-col justify-between space-y-4 hover:border-brand-300 dark:hover:border-brand-500 transition-all ${isFull ? 'opacity-65' : ''}`}
+                      className={`p-5 rounded-3xl bg-surface-100 dark:bg-surface-900 border flex flex-col justify-between space-y-4 transition-all ${summarySlot?.id === slot.id ? 'border-brand-300 dark:border-brand-500' : 'border-surface-200 dark:border-surface-800'} hover:border-brand-300 dark:hover:border-brand-500 ${isFull ? 'opacity-65' : ''}`}
                     >
                       <div className="space-y-2">
                         {/* Time & Category Badge */}
@@ -405,9 +416,9 @@ export const BrowseSlotsPage: React.FC = () => {
                         </div>
 
                         {/* Slot Title */}
-                        <h3 className="font-bold text-base text-stone-900 dark:text-stone-100 leading-snug">
+                        <button type="button" aria-pressed={summarySlot?.id === slot.id} onClick={() => setSelectedSlot(slot)} className="min-h-8 text-left font-bold text-base text-stone-900 dark:text-stone-100 leading-snug focus-visible:outline-offset-2">
                           {slot.title}
-                        </h3>
+                        </button>
 
                         {/* Provider & City */}
                         <div className="flex items-center gap-1.5 text-xs text-stone-600 dark:text-stone-400">
@@ -461,6 +472,30 @@ export const BrowseSlotsPage: React.FC = () => {
               </div>
             </div>
           ))}
+        </div>
+        <aside aria-label="Selected appointment summary" className="fixed bottom-0 inset-x-0 z-30 rounded-t-3xl border border-surface-200 dark:border-surface-700 bg-surface-100 dark:bg-surface-900 p-4 shadow-[var(--shadow-soft)] lg:sticky lg:top-28 lg:inset-auto lg:rounded-3xl lg:p-5">
+          {summarySlot ? (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[10px] uppercase tracking-[0.14em] font-bold text-stone-500">Selected appointment</p>
+                <span className="text-[10px] rounded-full bg-brand-100 px-2.5 py-1 font-semibold text-stone-800 dark:text-stone-100">{summarySlot.remaining_spots > 0 ? `${summarySlot.remaining_spots} left` : 'Full'}</span>
+              </div>
+              <h3 className="font-display text-2xl leading-tight">{summarySlot.title}</h3>
+              <p className="text-xs text-stone-600 dark:text-stone-400">{summarySlot.business_name} · {summarySlot.city}</p>
+              <div className="flex items-center gap-2 text-xs font-semibold tabular-nums text-stone-800 dark:text-stone-200">
+                <Clock className="w-3.5 h-3.5 text-stone-500" />
+                {formatTimeRange(summarySlot.starts_at, summarySlot.ends_at)}
+              </div>
+              <CapacityBar capacity={summarySlot.capacity} remainingSpots={summarySlot.remaining_spots} />
+              {summarySlot.price_note && <p className="text-xs text-stone-500">{summarySlot.price_note}</p>}
+              <button type="button" disabled={summarySlot.remaining_spots <= 0} onClick={() => handleStartBooking(summarySlot)} className="w-full min-h-11 rounded-full bg-stone-900 text-white hover:bg-stone-800 dark:bg-stone-100 dark:text-stone-950 font-semibold text-xs disabled:opacity-40 disabled:cursor-not-allowed">
+                {summarySlot.remaining_spots > 0 ? 'Hold this slot' : 'Fully booked'}
+              </button>
+              {slotConflictMessage && <p role="alert" className="text-xs text-status-warning" aria-live="assertive">{slotConflictMessage}</p>}
+              <p className="hidden lg:block text-[10px] text-stone-500 text-center">A 10-minute hold gives you time to confirm.</p>
+            </div>
+          ) : null}
+        </aside>
         </div>
       )}
 

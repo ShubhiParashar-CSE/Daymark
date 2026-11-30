@@ -10,6 +10,8 @@ import {
   LogOut,
   Moon,
   Sun,
+  Menu,
+  X,
   User as UserIcon,
 } from 'lucide-react';
 
@@ -26,6 +28,7 @@ export const Navbar: React.FC = () => {
         window.matchMedia('(prefers-color-scheme: dark)').matches)
     );
   });
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     if (isDark) {
@@ -51,7 +54,7 @@ export const Navbar: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 w-full bg-surface-50/95 dark:bg-surface-950/95 border-b border-surface-200 dark:border-surface-800 transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
         {/* Brand */}
         <Link to="/" className="flex items-center gap-2.5 group">
           <div className="flex flex-col">
@@ -65,7 +68,7 @@ export const Navbar: React.FC = () => {
         </Link>
 
         {/* Navigation links */}
-        <nav className="hidden md:flex items-center gap-1 text-sm font-medium">
+        <nav className={`${mobileMenuOpen ? 'flex' : 'hidden'} absolute left-4 right-4 top-[64px] z-50 flex-col gap-1 rounded-2xl border border-surface-200 bg-surface-100 p-2 text-sm font-medium shadow-[var(--shadow-soft)] dark:border-surface-800 dark:bg-surface-900 md:static md:flex md:flex-row md:items-center md:gap-1 md:border-0 md:bg-transparent md:p-0 md:shadow-none md:dark:bg-transparent`}>
           <Link
             to="/slots"
             className={`px-4 py-2 rounded-full transition-colors flex items-center gap-1.5 ${
@@ -123,6 +126,15 @@ export const Navbar: React.FC = () => {
 
         {/* Right action group */}
         <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((open) => !open)}
+            className="md:hidden w-11 h-11 rounded-full flex items-center justify-center text-stone-600 hover:bg-surface-200 dark:text-stone-300 dark:hover:bg-surface-800"
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileMenuOpen}
+          >
+            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+          </button>
           {/* Theme switcher */}
           <button
             onClick={() => setIsDark(!isDark)}
