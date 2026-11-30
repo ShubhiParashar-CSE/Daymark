@@ -80,8 +80,8 @@ export const LandingPage: React.FC = () => {
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">Upcoming slots</h2>
-            <p className="text-stone-500 dark:text-stone-400 text-sm mt-1">Available appointments you can book now.</p>
+            <h2 className="font-display text-4xl text-stone-900 dark:text-stone-100">Upcoming appointments</h2>
+            <p className="text-stone-500 dark:text-stone-400 text-sm mt-1">Times with space on the schedule right now.</p>
           </div>
           <Link to="/slots" className="text-sm font-semibold text-brand-600 dark:text-brand-400 hover:underline inline-flex items-center gap-1">View all <ArrowRight className="w-4 h-4" /></Link>
         </div>
@@ -102,7 +102,7 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Category Explorer */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
@@ -147,30 +147,30 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Engineering Highlights */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="p-8 sm:p-10 rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 space-y-8">
           <div className="max-w-xl">
             <span className="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">
-              Under the Hood
+              A calmer way to book
             </span>
             <h2 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100 mt-1">
-              Built for strict transactional concurrency.
+              Your time is held while you decide.
             </h2>
             <p className="text-stone-500 dark:text-stone-400 text-sm mt-2">
-              Why two customers can never accidentally book the final remaining spot on Daymark.
+              Each opening has a clear capacity. A temporary hold gives you ten minutes to confirm, and your bookings stay easy to find.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-2">
             <div className="space-y-2">
               <div className="w-9 h-9 rounded-lg bg-surface-200 dark:bg-surface-800 flex items-center justify-center text-stone-900 dark:text-stone-100 font-bold">
                 1
               </div>
               <h3 className="font-bold text-stone-900 dark:text-stone-100 text-base">
-                Pessimistic Row Locking
+                No double-booking
               </h3>
               <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
-                Slot reservations execute in an isolated transaction using PostgreSQL <code className="px-1 py-0.5 rounded bg-surface-200 dark:bg-surface-800 text-[11px] font-mono">SELECT ... FOR UPDATE</code> to serialize concurrent requests.
+                Capacity is checked as you book, so the final opening cannot be promised twice.
               </p>
             </div>
 
@@ -179,10 +179,10 @@ export const LandingPage: React.FC = () => {
                 2
               </div>
               <h3 className="font-bold text-stone-900 dark:text-stone-100 text-base">
-                10-Minute Hold Expiry
+                Ten-minute hold
               </h3>
               <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
-                Booking puts a 10-minute hold on the spot. Background workers reclaim elapsed holds, and capacity queries treat expired holds as instantly non-blocking.
+                Your chosen time stays aside briefly while you review the appointment details.
               </p>
             </div>
 
@@ -191,11 +191,16 @@ export const LandingPage: React.FC = () => {
                 3
               </div>
               <h3 className="font-bold text-stone-900 dark:text-stone-100 text-base">
-                Deadlock-Free Reschedules
+                Easy rescheduling
               </h3>
               <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
-                Rescheduling locks both the source and target slots strictly in ascending ID order, making race conditions and circular deadlocks impossible.
+                Plans change. Move an upcoming booking to another available time from your bookings list.
               </p>
+            </div>
+            <div className="space-y-2">
+              <div className="w-9 h-9 rounded-lg bg-surface-200 dark:bg-surface-800 flex items-center justify-center text-stone-900 dark:text-stone-100"><Building2 className="w-4 h-4" /></div>
+              <h3 className="font-bold text-stone-900 dark:text-stone-100 text-base">Provider schedule</h3>
+              <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">A clear view of upcoming sessions, remaining capacity, and attendee lists.</p>
             </div>
           </div>
         </div>

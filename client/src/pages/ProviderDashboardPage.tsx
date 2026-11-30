@@ -183,6 +183,10 @@ export const ProviderDashboardPage: React.FC = () => {
     todayBookingsCount: 0,
     totalActiveBookingsCount: 0,
   };
+  const activeSlots = slots.filter((slot: any) => slot.status !== 'cancelled');
+  const totalCapacity = activeSlots.reduce((total: number, slot: any) => total + slot.capacity, 0);
+  const occupiedCapacity = activeSlots.reduce((total: number, slot: any) => total + slot.capacity - slot.remaining_spots, 0);
+  const fillRate = totalCapacity ? Math.round((occupiedCapacity / totalCapacity) * 100) : 0;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-10">
@@ -215,7 +219,7 @@ export const ProviderDashboardPage: React.FC = () => {
       </div>
 
       {/* Metrics Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-5 rounded-3xl bg-stone-900 text-white dark:bg-black border border-stone-900 space-y-2">
           <div className="flex items-center justify-between text-white/65">
             <span className="text-xs font-bold uppercase tracking-wider">Upcoming Open Slots</span>
@@ -244,6 +248,14 @@ export const ProviderDashboardPage: React.FC = () => {
           <p className="text-3xl font-extrabold text-stone-900 dark:text-stone-100 tabular-nums">
             {metrics.totalActiveBookingsCount}
           </p>
+        </div>
+
+        <div className="p-5 rounded-3xl bg-brand-100 dark:bg-[#292536] border border-brand-200 dark:border-surface-800 space-y-2">
+          <div className="flex items-center justify-between text-stone-600 dark:text-stone-300">
+            <span className="text-xs font-bold uppercase tracking-wider">Fill Rate</span>
+            <Users className="w-4 h-4 text-brand-700 dark:text-brand-300" />
+          </div>
+          <p className="text-3xl font-extrabold text-stone-900 dark:text-stone-100 tabular-nums">{fillRate}%</p>
         </div>
       </div>
 
