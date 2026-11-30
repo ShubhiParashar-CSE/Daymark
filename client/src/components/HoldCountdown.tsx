@@ -39,7 +39,7 @@ export const HoldCountdown: React.FC<HoldCountdownProps> = ({
 
   if (isExpired) {
     return (
-      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300 border border-red-200 dark:border-red-800">
+      <div role="status" aria-live="polite" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300 border border-red-200 dark:border-red-800">
         <AlertTriangle className="w-3.5 h-3.5" />
         <span>Hold Expired</span>
       </div>
@@ -48,13 +48,16 @@ export const HoldCountdown: React.FC<HoldCountdownProps> = ({
 
   return (
     <div
-      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+      role="timer"
+      aria-live="off"
+      aria-label={`Hold expires in ${minutes} minutes ${seconds} seconds`}
+      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
         isExpiringSoon
-          ? 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800 animate-pulse'
-          : 'bg-brand-50 text-brand-900 border-brand-200 dark:bg-brand-950/40 dark:text-brand-300 dark:border-brand-800/60'
+          ? 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'
+          : 'bg-brand-100 text-stone-900 border-brand-200 dark:bg-brand-100/20 dark:text-brand-200 dark:border-brand-800/60'
       }`}
     >
-      <Timer className="w-3.5 h-3.5 shrink-0 text-brand-600 dark:text-brand-400" />
+      <Timer className="w-3.5 h-3.5 shrink-0 text-brand-700 dark:text-brand-400" />
       <span>
         {compact ? '' : 'Hold expires in: '}
         <strong className="font-bold tabular-nums">

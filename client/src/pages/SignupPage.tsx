@@ -64,24 +64,23 @@ export const SignupPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-12 space-y-8">
-      <div className="text-center space-y-2">
-        <h1 className="text-3xl font-extrabold tracking-tight text-stone-900 dark:text-stone-100">
-          Create Daymark Account
-        </h1>
-        <p className="text-sm text-stone-500 dark:text-stone-400">
-          Choose your account type to get started.
-        </p>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+      <div className="grid lg:grid-cols-2 overflow-hidden rounded-3xl border border-surface-200 dark:border-surface-800 bg-surface-100 dark:bg-surface-900">
+      <div className="max-w-lg w-full mx-auto p-6 sm:p-10 lg:p-12 space-y-7">
+      <div className="space-y-2">
+        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-700 dark:text-brand-400">Make it yours</span>
+        <h1 className="font-display text-5xl text-stone-900 dark:text-stone-100">Create an account</h1>
+        <p className="text-sm text-stone-500 dark:text-stone-400">Choose how you’ll use Daymark to get started.</p>
       </div>
 
       {/* Role Selector Pill */}
-      <div className="grid grid-cols-2 p-1 rounded-2xl bg-surface-200 dark:bg-surface-900 border border-surface-300 dark:border-surface-800 text-xs font-bold">
+      <div className="grid grid-cols-2 p-1 rounded-full bg-surface-200 dark:bg-surface-800 border border-surface-300 dark:border-surface-800 text-xs font-bold">
         <button
           type="button"
           onClick={() => setRole('customer')}
           className={`py-2.5 rounded-xl transition-all ${
             role === 'customer'
-              ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-950 shadow-sm'
+              ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-950'
               : 'text-stone-600 dark:text-stone-400'
           }`}
         >
@@ -92,7 +91,7 @@ export const SignupPage: React.FC = () => {
           onClick={() => setRole('provider')}
           className={`py-2.5 rounded-xl transition-all ${
             role === 'provider'
-              ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-950 shadow-sm'
+              ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-950'
               : 'text-stone-600 dark:text-stone-400'
           }`}
         >
@@ -218,7 +217,7 @@ export const SignupPage: React.FC = () => {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+          className="w-full min-h-12 py-3 px-4 rounded-full bg-stone-900 hover:bg-stone-800 text-white dark:bg-stone-100 dark:text-stone-950 font-semibold text-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
         >
           <span>{isSubmitting ? 'Creating account...' : 'Create Account'}</span>
           <ArrowRight className="w-4 h-4" />
@@ -231,6 +230,13 @@ export const SignupPage: React.FC = () => {
           Sign in
         </Link>
       </p>
+      </div>
+      <aside className="hidden lg:flex flex-col justify-between min-h-[720px] bg-brand-100 dark:bg-[#292536] p-10 xl:p-14">
+        <div><p className="text-[10px] uppercase tracking-[0.16em] font-bold text-brand-700 dark:text-brand-300">Daymark</p><h2 className="font-display text-5xl leading-tight mt-4 max-w-sm">A good time is worth keeping.</h2><p className="text-sm text-stone-600 dark:text-stone-300 mt-4 max-w-sm">Book a visit, find a session, or make your own schedule available.</p></div>
+        <div className="grid grid-cols-8 gap-2 max-w-[330px]" aria-hidden="true">{Array.from({ length: 48 }, (_, index) => <span key={index} className={`aspect-square rounded-md ${index % 11 === 0 || index % 13 === 0 ? 'bg-stone-900' : index % 5 === 0 ? 'bg-brand-500' : 'bg-white/80 dark:bg-white/10'}`} />)}</div>
+        <p className="text-xs text-stone-600 dark:text-stone-300">Appointments, without the back-and-forth.</p>
+      </aside>
+      </div>
     </div>
   );
 };

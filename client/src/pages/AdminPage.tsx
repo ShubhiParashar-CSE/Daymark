@@ -38,14 +38,14 @@ export const AdminPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-8">
       <div>
         <div className="flex items-center gap-2 text-brand-600 dark:text-brand-400">
           <ShieldCheck className="w-5 h-5" />
           <span className="text-xs font-bold uppercase tracking-wider">Administration</span>
         </div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-stone-900 dark:text-stone-100 mt-1">
-          Platform Governance Console
+        <h1 className="font-display text-5xl md:text-6xl text-stone-900 dark:text-stone-100 mt-1">
+          Platform overview
         </h1>
         <p className="text-stone-500 dark:text-stone-400 text-sm mt-1">
           Audit users, provider directories, and global platform bookings.
@@ -53,12 +53,12 @@ export const AdminPage: React.FC = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-surface-200 dark:border-surface-800 pb-3">
+      <div className="flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full bg-surface-200 dark:bg-surface-900 p-1">
         <button
           onClick={() => setActiveTab('users')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
             activeTab === 'users'
-              ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-950 shadow-sm'
+              ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-950'
               : 'text-stone-600 dark:text-stone-400 hover:bg-surface-200 dark:hover:bg-surface-800'
           }`}
         >
@@ -70,7 +70,7 @@ export const AdminPage: React.FC = () => {
           onClick={() => setActiveTab('providers')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
             activeTab === 'providers'
-              ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-950 shadow-sm'
+              ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-950'
               : 'text-stone-600 dark:text-stone-400 hover:bg-surface-200 dark:hover:bg-surface-800'
           }`}
         >
@@ -82,7 +82,7 @@ export const AdminPage: React.FC = () => {
           onClick={() => setActiveTab('bookings')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
             activeTab === 'bookings'
-              ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-950 shadow-sm'
+              ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-950'
               : 'text-stone-600 dark:text-stone-400 hover:bg-surface-200 dark:hover:bg-surface-800'
           }`}
         >
@@ -93,10 +93,10 @@ export const AdminPage: React.FC = () => {
 
       {/* Tab: Users */}
       {activeTab === 'users' && (
-        <div className="rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 overflow-hidden shadow-sm">
+        <div className="rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-surface-200 dark:bg-surface-800 text-stone-600 dark:text-stone-400 font-bold uppercase tracking-wider">
+              <thead className="sticky top-0 bg-surface-200 dark:bg-surface-800 text-stone-600 dark:text-stone-400 font-bold uppercase tracking-wider">
                 <tr>
                   <th className="px-5 py-3.5">Name</th>
                   <th className="px-5 py-3.5">Email</th>
@@ -157,10 +157,10 @@ export const AdminPage: React.FC = () => {
 
       {/* Tab: Providers */}
       {activeTab === 'providers' && (
-        <div className="rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 overflow-hidden shadow-sm">
+        <div className="rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-surface-200 dark:bg-surface-800 text-stone-600 dark:text-stone-400 font-bold uppercase tracking-wider">
+              <thead className="sticky top-0 bg-surface-200 dark:bg-surface-800 text-stone-600 dark:text-stone-400 font-bold uppercase tracking-wider">
                 <tr>
                   <th className="px-5 py-3.5">Business Name</th>
                   <th className="px-5 py-3.5">Category</th>
@@ -200,10 +200,10 @@ export const AdminPage: React.FC = () => {
 
       {/* Tab: Bookings */}
       {activeTab === 'bookings' && (
-        <div className="rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 overflow-hidden shadow-sm">
+        <div className="rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-surface-200 dark:bg-surface-800 text-stone-600 dark:text-stone-400 font-bold uppercase tracking-wider">
+              <thead className="sticky top-0 bg-surface-200 dark:bg-surface-800 text-stone-600 dark:text-stone-400 font-bold uppercase tracking-wider">
                 <tr>
                   <th className="px-5 py-3.5">Customer</th>
                   <th className="px-5 py-3.5">Slot Title</th>
