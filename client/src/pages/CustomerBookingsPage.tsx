@@ -170,7 +170,7 @@ export const CustomerBookingsPage: React.FC = () => {
                 : 'text-stone-600 dark:text-stone-400 hover:bg-surface-100 dark:hover:bg-surface-800'
             }`}
           >
-            {tab === 'active' ? 'Active & Pending' : tab}
+            {tab === 'active' ? 'Upcoming' : tab === 'completed' ? 'Past' : tab}
           </button>
         ))}
       </div>
