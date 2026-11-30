@@ -83,16 +83,13 @@ export const App: React.FC = () => {
         </Routes>
       </main>
 
-      <footer className="border-t border-surface-200 dark:border-surface-800 py-8 bg-surface-100 dark:bg-surface-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500 dark:text-stone-400">
-          <div className="flex items-center gap-2 font-semibold">
-            <span className="w-2 h-2 rounded-full bg-brand-600" />
-            <span>Daymark Booking Platform</span>
-            <span>• Phase 1 Core</span>
+      <footer className="mt-12 border-t border-surface-200 dark:border-surface-800 bg-surface-100 dark:bg-surface-900">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-stone-500 dark:text-stone-400">
+          <div>
+            <span className="font-display text-2xl text-stone-900 dark:text-stone-100">Daymark</span>
+            <p className="mt-1">Time set aside, without the back-and-forth.</p>
           </div>
-          <p>
-            Zero overbooking via PostgreSQL row-level locks & pessimistic concurrency control.
-          </p>
+          <p className="sm:text-right">Appointments for the parts of life that deserve a little planning.</p>
         </div>
       </footer>
     </div>

@@ -50,19 +50,16 @@ export const Navbar: React.FC = () => {
   const isActive = (path: string) => location.pathname === path;
 
   return (
-    <header className="sticky top-0 z-40 w-full backdrop-blur-md bg-surface-50/80 dark:bg-surface-950/80 border-b border-surface-200 dark:border-surface-800 transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-40 w-full bg-surface-50/95 dark:bg-surface-950/95 border-b border-surface-200 dark:border-surface-800 transition-colors">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
         {/* Brand */}
         <Link to="/" className="flex items-center gap-2.5 group">
-          <div className="w-8 h-8 rounded-lg bg-brand-600 text-white flex items-center justify-center font-black tracking-tighter text-sm shadow-md group-hover:bg-brand-500 transition-colors">
-            DM
-          </div>
           <div className="flex flex-col">
-            <span className="font-extrabold tracking-tight text-lg text-stone-900 dark:text-stone-100 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
+            <span className="font-display text-[30px] leading-none text-stone-900 dark:text-stone-100 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
               Daymark
             </span>
-            <span className="text-[10px] uppercase tracking-widest text-stone-500 dark:text-stone-400 font-semibold -mt-1">
-              Booking Core
+            <span className="text-[9px] uppercase tracking-[0.16em] text-stone-500 dark:text-stone-400 font-bold mt-1">
+              Appointments, considered
             </span>
           </div>
         </Link>
@@ -71,9 +68,9 @@ export const Navbar: React.FC = () => {
         <nav className="hidden md:flex items-center gap-1 text-sm font-medium">
           <Link
             to="/slots"
-            className={`px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
+            className={`px-4 py-2 rounded-full transition-colors flex items-center gap-1.5 ${
               isActive('/slots')
-                ? 'bg-surface-200 dark:bg-surface-800 text-stone-900 dark:text-stone-100 font-semibold'
+                ? 'bg-brand-100 dark:bg-surface-800 text-stone-900 dark:text-stone-100 font-semibold'
                 : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200'
             }`}
           >
@@ -84,9 +81,9 @@ export const Navbar: React.FC = () => {
           {user && user.role === 'customer' && (
             <Link
               to="/my-bookings"
-              className={`px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
+              className={`px-4 py-2 rounded-full transition-colors flex items-center gap-1.5 ${
                 isActive('/my-bookings')
-                  ? 'bg-surface-200 dark:bg-surface-800 text-stone-900 dark:text-stone-100 font-semibold'
+                  ? 'bg-brand-100 dark:bg-surface-800 text-stone-900 dark:text-stone-100 font-semibold'
                   : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200'
               }`}
             >
@@ -98,9 +95,9 @@ export const Navbar: React.FC = () => {
           {user && user.role === 'provider' && (
             <Link
               to="/provider"
-              className={`px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
+              className={`px-4 py-2 rounded-full transition-colors flex items-center gap-1.5 ${
                 isActive('/provider')
-                  ? 'bg-surface-200 dark:bg-surface-800 text-stone-900 dark:text-stone-100 font-semibold'
+                  ? 'bg-brand-100 dark:bg-surface-800 text-stone-900 dark:text-stone-100 font-semibold'
                   : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200'
               }`}
             >
@@ -112,9 +109,9 @@ export const Navbar: React.FC = () => {
           {user && user.role === 'admin' && (
             <Link
               to="/admin"
-              className={`px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
+              className={`px-4 py-2 rounded-full transition-colors flex items-center gap-1.5 ${
                 isActive('/admin')
-                  ? 'bg-surface-200 dark:bg-surface-800 text-stone-900 dark:text-stone-100 font-semibold'
+                  ? 'bg-brand-100 dark:bg-surface-800 text-stone-900 dark:text-stone-100 font-semibold'
                   : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200'
               }`}
             >
@@ -129,7 +126,7 @@ export const Navbar: React.FC = () => {
           {/* Theme switcher */}
           <button
             onClick={() => setIsDark(!isDark)}
-            className="p-2 rounded-lg text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 hover:bg-surface-200 dark:hover:bg-surface-800 transition-colors"
+                className="w-11 h-11 rounded-full text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 hover:bg-surface-200 dark:hover:bg-surface-800 transition-colors"
             title="Toggle color mode"
             aria-label="Toggle theme"
           >
@@ -148,7 +145,7 @@ export const Navbar: React.FC = () => {
               </div>
               <button
                 onClick={handleLogout}
-                className="p-2 rounded-lg text-stone-500 hover:text-red-600 dark:text-stone-400 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+                className="w-11 h-11 rounded-full text-stone-500 hover:text-red-600 dark:text-stone-400 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
                 title="Sign out"
               >
                 <LogOut className="w-4 h-4" />
@@ -164,7 +161,7 @@ export const Navbar: React.FC = () => {
               </Link>
               <Link
                 to="/signup"
-                className="px-4 py-1.5 text-sm font-semibold rounded-lg bg-stone-900 hover:bg-stone-800 text-white dark:bg-stone-100 dark:text-stone-950 dark:hover:bg-stone-200 shadow-sm transition-all"
+                className="px-5 py-2.5 text-sm font-semibold rounded-full bg-stone-900 hover:bg-stone-800 text-white dark:bg-stone-100 dark:text-stone-950 dark:hover:bg-stone-200 transition-all"
               >
                 Get Started
               </Link>

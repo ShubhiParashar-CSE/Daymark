@@ -1,10 +1,115 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  color-scheme: light;
+  --canvas: #f4f4f6;
+  --surface: #ffffff;
+  --surface-2: #ececf1;
+  --ink: #121214;
+  --ink-soft: #55555e;
+  --line: #e3e3ea;
+  --muted: #b8b8c2;
+  --lav-100: #ece9fa;
+  --lav-300: #cfc8ee;
+  --lav-500: #a79ddb;
+  --lav-700: #5e538f;
+  --taken: #1a1a1e;
+  --success: #287c58;
+  --warning: #8d5a12;
+  --danger: #a8322a;
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --radius-pill: 9999px;
+  --shadow-soft: 0 1px 2px rgb(18 18 20 / 4%), 0 10px 28px rgb(18 18 20 / 3%);
+}
+
+.dark {
+  color-scheme: dark;
+  --canvas: #0d0d10;
+  --surface: #17171c;
+  --surface-2: #1f1f26;
+  --ink: #f4f3f7;
+  --ink-soft: #b4b2bd;
+  --line: #303039;
+  --muted: #656570;
+  --lav-100: #292536;
+  --lav-300: #766d9d;
+  --lav-500: #a79ddb;
+  --lav-700: #cfc8ee;
+  --taken: #08080a;
+  --success: #65c596;
+  --warning: #e6b45e;
+  --danger: #ef8177;
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 18%), 0 12px 30px rgb(0 0 0 / 12%);
+}
+
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    min-width: 320px;
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    font-feature-settings: 'ss01' on;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  input[type='button'],
+  input[type='submit'],
+  a {
+    transition-duration: 180ms;
+    transition-timing-function: ease-out;
+  }
+
+  button,
+  input[type='button'],
+  input[type='submit'] {
+    min-height: 44px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--lav-700);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--lav-300);
+    color: #121214;
+  }
+}
+
+.font-display {
+  font-family: 'Instrument Serif', Georgia, serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
@@ -17,9 +122,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(150, 140, 130, 0.3);
+  background: var(--muted);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(150, 140, 130, 0.5);
+  background: var(--ink-soft);
 }
