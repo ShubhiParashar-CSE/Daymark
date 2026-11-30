@@ -82,6 +82,18 @@ export const BrowseSlotsPage: React.FC = () => {
 
   const slots = data?.slots || [];
 
+  const dateStrip = Array.from({ length: 14 }, (_, index) => {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() + index);
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    const count = slots.filter((slot) => {
+      const start = new Date(slot.starts_at);
+      return start.getFullYear() === date.getFullYear() && start.getMonth() === date.getMonth() && start.getDate() === date.getDate();
+    }).length;
+    return { date, key, count };
+  });
+
   // Group slots by Day in local timezone
   const groupedSlots = slots.reduce((acc, slot) => {
     const dateObj = new Date(slot.starts_at);
@@ -166,20 +178,46 @@ export const BrowseSlotsPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-7">
       {/* Page Title & Search Filter Bar */}
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-stone-900 dark:text-stone-100">
-            Open Appointment Schedule
+          <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-700 dark:text-brand-400">Find a time</span>
+          <h1 className="font-display text-5xl md:text-6xl text-stone-900 dark:text-stone-100 mt-1">
+            Make room for it.
           </h1>
           <p className="text-stone-500 dark:text-stone-400 text-sm mt-1">
-            Real-time open slots across verified clinics, turfs, salons, and tutors.
+            Browse appointments and sessions with room available.
           </p>
         </div>
 
+        <section aria-label="Choose a date" className="rounded-3xl border border-surface-200 dark:border-surface-800 bg-surface-100 dark:bg-surface-900 p-4 md:p-5">
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-stone-500">Next 14 days</p>
+            <Calendar className="w-4 h-4 text-brand-700 dark:text-brand-400" aria-hidden="true" />
+          </div>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {dateStrip.map(({ date, key, count }, index) => {
+              const selected = selectedDate === key || (!selectedDate && index === 0);
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => { setSelectedDate(selected ? '' : key); setPage(1); }}
+                  className={`min-w-[74px] min-h-[80px] shrink-0 rounded-2xl border px-3 py-2 text-center transition-colors ${selected ? 'border-brand-300 bg-brand-100 text-stone-900 dark:border-brand-300 dark:bg-brand-100 dark:text-stone-900' : 'border-surface-200 bg-surface-50 text-stone-700 hover:border-brand-300 dark:border-surface-800 dark:bg-surface-900 dark:text-stone-300'}`}
+                >
+                  <span className="block text-[10px] font-semibold uppercase">{index === 0 ? 'Today' : date.toLocaleDateString('en-IN', { weekday: 'short' })}</span>
+                  <span className="block text-lg font-bold tabular-nums">{date.getDate()}</span>
+                  <span className="block text-[10px] text-stone-500">{date.toLocaleDateString('en-IN', { month: 'short' })} · {count}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
         {/* Filter Controls Bar */}
-        <div className="p-4 rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 space-y-4">
+        <div className="p-4 md:p-5 rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             {/* Search query input */}
             <div className="relative md:col-span-2">
@@ -192,7 +230,7 @@ export const BrowseSlotsPage: React.FC = () => {
                   setSearchQuery(e.target.value);
                   setPage(1);
                 }}
-                className="w-full pl-10 pr-4 py-2 text-sm rounded-xl bg-surface-50 dark:bg-surface-850 border border-surface-200 dark:border-surface-700 text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-brand-500/50"
+                      className="w-full min-h-11 pl-10 pr-4 py-2 text-sm rounded-full bg-surface-50 dark:bg-surface-850 border border-surface-200 dark:border-surface-700 text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-brand-600/50"
               />
             </div>
 
@@ -247,9 +285,9 @@ export const BrowseSlotsPage: React.FC = () => {
                   setSelectedCategory(cat);
                   setPage(1);
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
                   selectedCategory === cat
-                    ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-950 shadow-sm'
+                    ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-950'
                     : 'bg-surface-200 hover:bg-surface-300 dark:bg-surface-800 dark:hover:bg-surface-700 text-stone-700 dark:text-stone-300'
                 }`}
               >
@@ -352,12 +390,12 @@ export const BrowseSlotsPage: React.FC = () => {
                   return (
                     <div
                       key={slot.id}
-                      className="p-5 rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 flex flex-col justify-between space-y-4 hover:border-surface-300 dark:hover:border-surface-700 transition-all shadow-sm"
+                      className={`p-5 rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 flex flex-col justify-between space-y-4 hover:border-brand-300 dark:hover:border-brand-500 transition-all ${isFull ? 'opacity-65' : ''}`}
                     >
                       <div className="space-y-2">
                         {/* Time & Category Badge */}
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-200 dark:bg-surface-800 text-xs font-bold text-stone-800 dark:text-stone-200 tabular-nums">
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-200 dark:bg-surface-800 text-xs font-bold text-stone-800 dark:text-stone-200 tabular-nums">
                             <Clock className="w-3.5 h-3.5 text-stone-500" />
                             {formatTimeRange(slot.starts_at, slot.ends_at)}
                           </span>
@@ -404,7 +442,7 @@ export const BrowseSlotsPage: React.FC = () => {
                           className={`w-full py-2.5 px-4 rounded-xl font-semibold text-xs transition-all flex items-center justify-center gap-1.5 ${
                             isFull
                               ? 'bg-stone-200 dark:bg-surface-800 text-stone-400 dark:text-stone-600 cursor-not-allowed'
-                              : 'bg-stone-900 hover:bg-stone-800 text-white dark:bg-stone-100 dark:text-stone-950 dark:hover:bg-stone-200 shadow-sm'
+                              : 'bg-stone-900 hover:bg-stone-800 text-white dark:bg-stone-100 dark:text-stone-950 dark:hover:bg-stone-200'
                           }`}
                         >
                           {isFull ? (

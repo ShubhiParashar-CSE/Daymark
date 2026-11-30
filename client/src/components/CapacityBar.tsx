@@ -13,42 +13,40 @@ export const CapacityBar: React.FC<CapacityBarProps> = ({
 }) => {
   const percentage = Math.max(0, Math.min(100, Math.round((remainingSpots / capacity) * 100)));
   const isFull = remainingSpots <= 0;
-  const isUrgent = remainingSpots === 1 && capacity > 1;
-
-  // Determine indicator color
-  let barColor = 'bg-emerald-500';
-  let badgeColor = 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800';
-
-  if (isFull) {
-    barColor = 'bg-stone-400';
-    badgeColor = 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400 border-stone-200 dark:border-stone-700';
-  } else if (remainingSpots <= 2 || percentage <= 25) {
-    barColor = 'bg-amber-600';
-    badgeColor = 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border-amber-200 dark:border-amber-800';
-  }
+  const takenSpots = Math.max(0, capacity - remainingSpots);
+  const availableText = isFull ? 'Fully booked' : `${remainingSpots} of ${capacity} spots left`;
 
   return (
-    <div className="w-full space-y-1.5">
+    <div className="w-full space-y-2" aria-label={availableText}>
       {showText && (
-        <div className="flex items-center justify-between text-xs">
+        <div className="flex items-center justify-between gap-2 text-xs">
           <span className="text-stone-500 dark:text-stone-400 font-medium">Availability</span>
-          <span
-            className={`px-2 py-0.5 rounded-full font-semibold border text-[11px] ${badgeColor}`}
-          >
-            {isFull
-              ? 'Fully Booked'
-              : isUrgent
-              ? 'Only 1 spot left!'
-              : `${remainingSpots} of ${capacity} spots left`}
+          <span className={`font-semibold ${isFull ? 'text-stone-500' : 'text-stone-800 dark:text-stone-200'}`}>
+            {availableText}
           </span>
         </div>
       )}
-      <div className="w-full h-1.5 bg-stone-200 dark:bg-stone-800 rounded-full overflow-hidden">
-        <div
-          className={`h-full transition-all duration-500 rounded-full ${barColor}`}
-          style={{ width: `${percentage}%` }}
-        />
-      </div>
+      {capacity <= 24 ? (
+        <div className="flex flex-wrap gap-1" role="img" aria-label={`${takenSpots} taken, ${remainingSpots} available`}>
+          {Array.from({ length: capacity }, (_, index) => {
+            const taken = index < takenSpots;
+            return (
+              <span
+                key={index}
+                className={`h-3 w-3 rounded-[4px] transition-colors duration-200 ${
+                  taken
+                    ? 'bg-stone-900 dark:bg-stone-700'
+                    : 'bg-brand-100 border border-brand-600 dark:bg-brand-100 dark:border-brand-500'
+                }`}
+              />
+            );
+          })}
+        </div>
+      ) : (
+        <div className="w-full h-2 bg-surface-200 dark:bg-surface-800 rounded-full overflow-hidden" role="img" aria-label={`${percentage}% capacity remaining`}>
+          <div className="h-full bg-brand-600 transition-all duration-500 rounded-full" style={{ width: `${percentage}%` }} />
+        </div>
+      )}
     </div>
   );
 };
