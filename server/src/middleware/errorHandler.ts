@@ -27,7 +27,7 @@ export function errorHandler(
   if (err.code === '23505') {
     return res.status(409).json({
       error: 'Conflict',
-      message: 'You already have an active booking for this slot',
+      message: 'You already have a confirmed booking or active hold for this slot.',
     });
   }
 

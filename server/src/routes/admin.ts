@@ -43,7 +43,7 @@ router.patch('/users/:id/toggle-active', validateUuidParam('id'), async (req: Re
     );
 
     res.json({
-      message: `User successfully ${nextState ? 'reactivated' : 'deactivated'}`,
+      message: `Account ${nextState ? 'reactivated' : 'deactivated'}.`,
       user: updateRes.rows[0],
     });
   } catch (err) {

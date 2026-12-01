@@ -67,27 +67,27 @@ export const CustomerBookingsPage: React.FC = () => {
   const handleConfirmPending = async (bookingId: string) => {
     try {
       await apiRequest(`/bookings/${bookingId}/confirm`, { method: 'POST' });
-      showToast('Booking successfully confirmed!', 'success');
+      showToast('Booking confirmed.', 'success');
       queryClient.invalidateQueries({ queryKey: ['slots'] });
       queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
       refetch();
     } catch (err: any) {
-      showToast(err.message || 'Confirmation failed', 'error');
+      showToast(err.message || 'Booking was not confirmed. Check the hold timer and try again.', 'error');
     }
   };
 
   const handleCancelBooking = async (bookingId: string) => {
-    if (!window.confirm('Are you sure you want to cancel this booking? The spot will be freed immediately.')) {
+    if (!window.confirm('Cancel this booking? The spot will become available to other customers.')) {
       return;
     }
     try {
       await apiRequest(`/bookings/${bookingId}/cancel`, { method: 'POST' });
-      showToast('Booking cancelled. The spot has been freed.', 'info');
+      showToast('Booking cancelled. The spot is available again.', 'info');
       queryClient.invalidateQueries({ queryKey: ['slots'] });
       queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
       refetch();
     } catch (err: any) {
-      showToast(err.message || 'Cancellation failed', 'error');
+      showToast(err.message || 'Booking was not cancelled. Try again.', 'error');
     }
   };
 
@@ -102,7 +102,7 @@ export const CustomerBookingsPage: React.FC = () => {
       );
       setAvailableSlots(eligible);
     } catch {
-      showToast('Failed to load alternative slots', 'error');
+      showToast('Available slots could not be loaded. Close this window and try again.', 'error');
     } finally {
       setLoadingSlots(false);
     }
@@ -116,13 +116,13 @@ export const CustomerBookingsPage: React.FC = () => {
         method: 'POST',
         body: JSON.stringify({ new_slot_id: selectedNewSlotId }),
       });
-      showToast('Appointment successfully rescheduled!', 'success');
+      showToast('Appointment rescheduled.', 'success');
       setRescheduleBooking(null);
       queryClient.invalidateQueries({ queryKey: ['slots'] });
       queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
       refetch();
     } catch (err: any) {
-      showToast(err.message || 'Reschedule failed', 'error');
+      showToast(err.message || 'Appointment was not rescheduled. Choose another slot and try again.', 'error');
     } finally {
       setIsRescheduling(false);
     }
@@ -182,9 +182,9 @@ export const CustomerBookingsPage: React.FC = () => {
       {!isLoading && filteredBookings.length === 0 && (
         <div className="p-16 text-center rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 space-y-3">
           <Calendar className="w-10 h-10 text-stone-400 mx-auto" />
-          <h3 className="font-bold text-stone-900 dark:text-stone-100">No bookings in this tab</h3>
+          <h3 className="font-bold text-stone-900 dark:text-stone-100">No appointments here</h3>
           <p className="text-xs text-stone-500 dark:text-stone-400">
-            You don't have any appointments matching this filter.
+            Choose another tab to see bookings with a different status.
           </p>
         </div>
       )}
@@ -339,7 +339,7 @@ export const CustomerBookingsPage: React.FC = () => {
                 </div>
               ) : availableSlots.length === 0 ? (
                 <div className="text-xs text-stone-500 py-6 text-center">
-                  No other future open slots available right now.
+                  No other future slots have open spots. Close this window and try again later.
                 </div>
               ) : (
                 <div className="max-h-60 overflow-y-auto space-y-2 pr-1">

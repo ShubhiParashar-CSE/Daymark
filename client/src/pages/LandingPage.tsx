@@ -69,7 +69,7 @@ export const LandingPage: React.FC = () => {
                     <span className={`shrink-0 rounded-full px-3 py-1.5 text-[10px] font-bold tabular-nums ${index === 0 ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-950' : 'bg-brand-100 text-stone-900 dark:text-stone-100'}`}>{formatSlotDateTime(slot.starts_at)}</span>
                   </Link>
                 ))}
-                {!availableSlots.length && <div className="rounded-2xl bg-surface-50 dark:bg-surface-800 p-5 text-xs text-stone-500">New appointment times will appear here.</div>}
+                {!availableSlots.length && <div className="rounded-2xl bg-surface-50 dark:bg-surface-800 p-5 text-xs text-stone-500">No appointments have open spots right now.</div>}
                 <div className="flex items-center gap-2 rounded-2xl bg-stone-900 text-white dark:bg-black p-3.5"><Clock className="w-4 h-4 text-brand-300" /><p className="text-[11px]">A 10-minute hold while you confirm your plans.</p></div>
               </div>
               <div className="rounded-2xl bg-[#17171c] p-4 text-white flex flex-col justify-between min-h-44">
@@ -103,7 +103,7 @@ export const LandingPage: React.FC = () => {
             </Link>
           ))}</div>
         ) : (
-          <div className="p-8 text-center rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 text-sm text-stone-500 dark:text-stone-400">No upcoming slots are available right now.</div>
+          <div className="p-8 text-center rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 text-sm text-stone-500 dark:text-stone-400">No upcoming appointments have open spots. Check back later.</div>
         )}
       </section>
 

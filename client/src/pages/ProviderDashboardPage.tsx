@@ -55,7 +55,7 @@ export const ProviderDashboardPage: React.FC = () => {
   const handleCreateSlot = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newDate || !newStartTime || !newEndTime || !newTitle.trim()) {
-      showToast('Please fill all required slot fields', 'error');
+      showToast('Enter a title, date, and start and end times.', 'error');
       return;
     }
 
@@ -63,13 +63,13 @@ export const ProviderDashboardPage: React.FC = () => {
     const ends_at = new Date(`${newDate}T${newEndTime}:00`).toISOString();
     if (new Date(starts_at) <= new Date()) {
       setSlotTimeError('Choose a start time in the future.');
-      showToast('Slot start time must be in the future', 'error');
+      showToast('Choose a start time later than now.', 'error');
       return;
     }
     setSlotTimeError('');
 
     if (new Date(ends_at) <= new Date(starts_at)) {
-      showToast('End time must be after start time', 'error');
+      showToast('Choose an end time later than the start time.', 'error');
       return;
     }
 
@@ -84,14 +84,14 @@ export const ProviderDashboardPage: React.FC = () => {
           price_note: newPriceNote.trim() || null,
         }),
       });
-      showToast('Slot created successfully!', 'success');
+      showToast('Slot published.', 'success');
       setIsCreatingSlot(false);
       setNewTitle('');
       refetchSlots();
       queryClient.invalidateQueries({ queryKey: ['provider-dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['slots'] });
     } catch (err: any) {
-      showToast(err.message || 'Failed to create slot', 'error');
+      showToast(err.message || 'Slot was not published. Check the details and try again.', 'error');
     }
   };
 
@@ -108,20 +108,20 @@ export const ProviderDashboardPage: React.FC = () => {
           price_note: editPriceNote.trim() || null,
         }),
       });
-      showToast('Slot updated successfully!', 'success');
+      showToast('Slot updated.', 'success');
       setEditingSlot(null);
       refetchSlots();
       queryClient.invalidateQueries({ queryKey: ['provider-dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['slots'] });
     } catch (err: any) {
-      showToast(err.message || 'Failed to update slot', 'error');
+      showToast(err.message || 'Slot was not updated. Check the details and try again.', 'error');
     }
   };
 
   const handleCancelSlot = async (slotId: string) => {
     if (
       !window.confirm(
-        'Are you sure you want to cancel this slot? Any active customer bookings on this slot will be cancelled.'
+        'Cancel this slot? Its active customer bookings will also be cancelled.'
       )
     ) {
       return;
@@ -130,27 +130,27 @@ export const ProviderDashboardPage: React.FC = () => {
     try {
       const res = await apiRequest(`/provider/slots/${slotId}/cancel`, { method: 'POST' });
       showToast(
-        `Slot cancelled. ${res.cancelledBookingsCount || 0} active bookings were cancelled.`,
+        `Slot cancelled. ${res.cancelledBookingsCount || 0} active bookings were also cancelled.`,
         'info'
       );
       refetchSlots();
       queryClient.invalidateQueries({ queryKey: ['provider-dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['slots'] });
     } catch (err: any) {
-      showToast(err.message || 'Failed to cancel slot', 'error');
+      showToast(err.message || 'Slot was not cancelled. Try again.', 'error');
     }
   };
 
   const handleMarkCompleted = async (bookingId: string) => {
     try {
       await apiRequest(`/provider/bookings/${bookingId}/complete`, { method: 'POST' });
-      showToast('Booking marked as completed', 'success');
+      showToast('Booking marked complete.', 'success');
       refetchAttendees();
       refetchSlots();
       queryClient.invalidateQueries({ queryKey: ['provider-dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['slots'] });
     } catch (err: any) {
-      showToast(err.message || 'Failed to mark completed', 'error');
+      showToast(err.message || 'Booking was not marked complete. Try again.', 'error');
     }
   };
 
@@ -268,9 +268,9 @@ export const ProviderDashboardPage: React.FC = () => {
         {!loadingSlots && slots.length === 0 && (
           <div className="p-12 text-center rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 space-y-3">
             <CalendarDays className="w-8 h-8 text-stone-400 mx-auto" />
-            <h3 className="font-bold text-stone-900 dark:text-stone-100">No slots published yet</h3>
+            <h3 className="font-bold text-stone-900 dark:text-stone-100">No slots published</h3>
             <p className="text-xs text-stone-500 dark:text-stone-400">
-              Click the "Publish New Slot" button above to open appointment capacity.
+              Publish a slot to add an appointment time to your schedule.
             </p>
           </div>
         )}

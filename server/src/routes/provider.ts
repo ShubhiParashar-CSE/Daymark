@@ -47,7 +47,7 @@ router.post('/slots', async (req: Request, res: Response, next: NextFunction) =>
     const provider = await getProvider(req);
     const validated = CreateSlotSchema.parse(req.body);
     const slot = await createSlot(provider.id, validated);
-    res.status(201).json({ message: 'Slot created successfully', slot });
+    res.status(201).json({ message: 'Slot published.', slot });
   } catch (err) {
     next(err);
   }
@@ -58,7 +58,7 @@ router.patch('/slots/:id', validateUuidParam('id'), async (req: Request, res: Re
     const provider = await getProvider(req);
     const validated = UpdateSlotSchema.parse(req.body);
     const slot = await updateSlot(provider.id, req.params.id as string, validated);
-    res.json({ message: 'Slot updated successfully', slot });
+    res.json({ message: 'Slot updated.', slot });
   } catch (err) {
     next(err);
   }
@@ -69,7 +69,7 @@ router.post('/slots/:id/cancel', validateUuidParam('id'), async (req: Request, r
     const provider = await getProvider(req);
     const result = await cancelSlot(provider.id, req.params.id as string);
     res.json({
-      message: 'Slot and its active bookings were cancelled successfully',
+      message: 'Slot cancelled. Active bookings on it were also cancelled.',
       ...result,
     });
   } catch (err) {

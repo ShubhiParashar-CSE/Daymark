@@ -3,7 +3,7 @@ import { query, withTransaction } from '../db/index.js';
 import { Slot, Provider, Booking } from '../types/index.js';
 
 export const CreateSlotSchema = z.object({
-  title: z.string().min(2, 'Title must be at least 2 characters'),
+  title: z.string().min(2, 'Enter a slot title with at least two characters.'),
   starts_at: z.string().datetime({ message: 'starts_at must be a valid ISO 8601 datetime' }),
   ends_at: z.string().datetime({ message: 'ends_at must be a valid ISO 8601 datetime' }),
   capacity: z.number().int().positive('Capacity must be an integer greater than 0'),
@@ -182,7 +182,7 @@ export async function updateSlot(
       const activeCount = parseInt(activeRes.rows[0].count, 10);
       if (input.capacity < activeCount) {
         const error: any = new Error(
-          `Cannot reduce capacity to ${input.capacity}. There are currently ${activeCount} active booking(s).`
+          `Capacity cannot be lower than ${activeCount}, the number of confirmed bookings and active holds.`
         );
         error.statusCode = 400;
         throw error;

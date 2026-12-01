@@ -18,7 +18,7 @@ export const LoginPage: React.FC = () => {
     setIsSubmitting(true);
     try {
       await login({ email, password });
-      showToast('Welcome back to Daymark!', 'success');
+      showToast('Signed in.', 'success');
       navigate('/slots');
     } catch (err: any) {
       showToast(err.message || 'Invalid email or password', 'error');
@@ -37,15 +37,15 @@ export const LoginPage: React.FC = () => {
       <div className="grid lg:grid-cols-2 overflow-hidden rounded-3xl border border-surface-200 dark:border-surface-800 bg-surface-100 dark:bg-surface-900">
       <div className="max-w-md w-full mx-auto p-6 sm:p-10 lg:p-12 space-y-8">
       <div className="space-y-2">
-        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-700 dark:text-brand-400">Good to see you</span>
+        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-700 dark:text-brand-400">Account access</span>
         <h1 className="font-display text-5xl text-stone-900 dark:text-stone-100">Sign in</h1>
-        <p className="text-sm text-stone-500 dark:text-stone-400">Pick up where your next appointment begins.</p>
+        <p className="text-sm text-stone-500 dark:text-stone-400">Enter the email and password for your account.</p>
       </div>
 
       <div className="p-4 rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 space-y-2.5">
         <div className="flex items-center gap-1.5 text-xs font-bold text-stone-700 dark:text-stone-300">
           <Sparkles className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
-          <span>Quick Fill Demo Accounts:</span>
+          <span>Seeded accounts:</span>
         </div>
         <div className="flex flex-wrap gap-2 text-xs">
           <button

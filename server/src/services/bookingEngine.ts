@@ -175,7 +175,7 @@ export async function createBooking(customerId: string, slotId: string): Promise
     );
 
     if (existingActiveRes.rowCount && existingActiveRes.rowCount > 0) {
-      const error: any = new Error('You already have an active booking or pending hold for this slot');
+      const error: any = new Error('You already have a confirmed booking or active hold for this slot.');
       error.statusCode = 409;
       throw error;
     }
@@ -192,7 +192,7 @@ export async function createBooking(customerId: string, slotId: string): Promise
     const activeCount = parseInt(activeCountRes.rows[0].count, 10);
 
     if (activeCount >= slot.capacity) {
-      const error: any = new Error('This slot was just taken. No remaining spots.');
+      const error: any = new Error('This slot has no remaining spots. Choose another time.');
       error.statusCode = 409;
       throw error;
     }
@@ -244,7 +244,7 @@ export async function confirmBooking(customerId: string, bookingId: string): Pro
       await client.query("UPDATE bookings SET status = 'expired', updated_at = NOW() WHERE id = $1", [
         bookingId,
       ]);
-      const error: any = new Error('The 10-minute hold for this booking has expired');
+      const error: any = new Error('This hold has expired. Choose another available slot.');
       error.statusCode = 409;
       throw error;
     }
@@ -440,7 +440,7 @@ export async function rescheduleBooking(
     const targetActiveCount = parseInt(targetActiveCountRes.rows[0].count, 10);
 
     if (targetActiveCount >= targetSlot.capacity) {
-      const error: any = new Error('This slot was just taken. Target slot is fully booked.');
+      const error: any = new Error('The selected slot is full. Choose another available time.');
       error.statusCode = 409;
       throw error;
     }

@@ -35,7 +35,7 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
   if (!req.user) {
     return res.status(401).json({
       error: 'Unauthorized',
-      message: 'You must be logged in to perform this action',
+      message: 'Sign in to perform this action.',
     });
   }
   next();
@@ -46,14 +46,14 @@ export function requireRole(...roles: UserRole[]) {
     if (!req.user) {
       return res.status(401).json({
         error: 'Unauthorized',
-        message: 'You must be logged in to access this resource',
+        message: 'Sign in to access this page.',
       });
     }
 
     if (!roles.includes(req.user.role)) {
       return res.status(403).json({
         error: 'Forbidden',
-        message: `Forbidden: this action requires one of the following roles: ${roles.join(', ')}`,
+        message: `This action is available to these account types: ${roles.join(', ')}.`,
       });
     }
 

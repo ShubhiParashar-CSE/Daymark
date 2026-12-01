@@ -37,7 +37,7 @@ router.post('/:id/confirm', validateUuidParam('id'), requireRole('customer'), as
   try {
     const booking = await confirmBooking(req.user!.userId, req.params.id as string);
     res.status(200).json({
-      message: 'Booking successfully confirmed!',
+      message: 'Booking confirmed.',
       booking,
     });
   } catch (err) {
@@ -49,7 +49,7 @@ router.post('/:id/cancel', validateUuidParam('id'), requireAuth, async (req: Req
   try {
     const booking = await cancelBooking(req.user!.userId, req.user!.role, req.params.id as string);
     res.status(200).json({
-      message: 'Booking cancelled successfully. The spot has been freed.',
+      message: 'Booking cancelled. The spot is available again.',
       booking,
     });
   } catch (err) {
@@ -62,7 +62,7 @@ router.post('/:id/reschedule', validateUuidParam('id'), requireRole('customer'),
     const { new_slot_id } = RescheduleBookingSchema.parse(req.body);
     const result = await rescheduleBooking(req.user!.userId, req.params.id as string, new_slot_id);
     res.status(200).json({
-      message: 'Booking rescheduled successfully',
+      message: 'Booking rescheduled.',
       ...result,
     });
   } catch (err) {

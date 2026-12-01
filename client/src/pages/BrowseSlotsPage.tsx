@@ -115,11 +115,11 @@ export const BrowseSlotsPage: React.FC = () => {
 
   const handleStartBooking = async (slot: SlotItem) => {
     if (!user) {
-      showToast('Please sign in or create an account to book a slot', 'info');
+      showToast('Sign in with a customer account to book this slot.', 'info');
       return;
     }
     if (user.role !== 'customer') {
-      showToast('Provider and Admin accounts cannot book customer slots', 'error');
+      showToast('Only customer accounts can book slots.', 'error');
       return;
     }
 
@@ -135,7 +135,7 @@ export const BrowseSlotsPage: React.FC = () => {
         body: JSON.stringify({ slot_id: slot.id }),
       });
       setPendingBooking({ ...res.booking, hold_fetched_at: Date.now() });
-      showToast('Spot reserved! You have 10 minutes to confirm your booking.', 'success');
+      showToast('The slot is held for 10 minutes. Confirm it before the timer ends.', 'success');
       queryClient.invalidateQueries({ queryKey: ['slots'] });
       queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
       queryClient.invalidateQueries({ queryKey: ['slots'] });
@@ -145,7 +145,7 @@ export const BrowseSlotsPage: React.FC = () => {
       if (err.status === 409) {
         setSlotConflictMessage('That time was just taken. Choose another opening from the schedule.');
       } else {
-        showToast(err.message || 'Unable to reserve spot', 'error');
+        showToast(err.message || 'The hold could not be created. Choose another slot and try again.', 'error');
       }
       setIsBooking(false);
       setActiveSlot(null);
@@ -159,13 +159,13 @@ export const BrowseSlotsPage: React.FC = () => {
       await apiRequest(`/bookings/${pendingBooking.id}/confirm`, {
         method: 'POST',
       });
-      showToast('Booking successfully confirmed! See it under My Bookings.', 'success');
+      showToast('Booking confirmed. It is listed under My Bookings.', 'success');
       setIsBooking(false);
       setActiveSlot(null);
       setPendingBooking(null);
       refetch();
     } catch (err: any) {
-      showToast(err.message || 'Confirmation failed or hold expired', 'error');
+      showToast(err.message || 'The booking was not confirmed. Check the hold timer and try again.', 'error');
     } finally {
       setIsConfirming(false);
     }
@@ -334,15 +334,15 @@ export const BrowseSlotsPage: React.FC = () => {
       {isError && (
         <div className="p-8 text-center rounded-2xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 space-y-3">
           <AlertCircle className="w-8 h-8 text-red-500 mx-auto" />
-          <h3 className="font-bold text-red-900 dark:text-red-200">Failed to load slots</h3>
+          <h3 className="font-bold text-red-900 dark:text-red-200">Slots could not be loaded</h3>
           <p className="text-xs text-red-700 dark:text-red-300">
-            There was an error communicating with the booking database.
+            Check your connection, then try loading the schedule again.
           </p>
           <button
             onClick={() => refetch()}
             className="px-4 py-2 text-xs font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700"
           >
-            Retry Query
+            Reload slots
           </button>
         </div>
       )}
@@ -352,10 +352,10 @@ export const BrowseSlotsPage: React.FC = () => {
           <Calendar className="w-10 h-10 text-stone-400 mx-auto" />
           <div className="space-y-3">
             <h3 className="text-lg font-bold text-stone-900 dark:text-stone-100">
-              No matching open slots found
+              No slots match these filters
             </h3>
             <p className="text-sm text-stone-500 dark:text-stone-400 max-w-sm mx-auto">
-              Try widening your search terms, changing the selected date, or selecting another industry category.
+              Clear one or more filters to see other available appointment times.
             </p>
             <button
               onClick={() => { setSelectedCategory('All'); setSelectedCity('All Cities'); setSelectedDate(''); setSearchQuery(''); setPage(1); }}

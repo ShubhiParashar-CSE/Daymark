@@ -53,10 +53,10 @@ export const SignupPage: React.FC = () => {
             }
           : {}),
       });
-      showToast('Account created successfully!', 'success');
+      showToast('Account created.', 'success');
       navigate(role === 'provider' ? '/provider' : '/slots');
     } catch (err: any) {
-      showToast(err.message || 'Signup failed', 'error');
+      showToast(err.message || 'Account was not created. Check the details and try again.', 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -67,9 +67,9 @@ export const SignupPage: React.FC = () => {
       <div className="grid lg:grid-cols-2 overflow-hidden rounded-3xl border border-surface-200 dark:border-surface-800 bg-surface-100 dark:bg-surface-900">
       <div className="max-w-lg w-full mx-auto p-6 sm:p-10 lg:p-12 space-y-7">
       <div className="space-y-2">
-        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-700 dark:text-brand-400">Make it yours</span>
+        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-700 dark:text-brand-400">New account</span>
         <h1 className="font-display text-5xl text-stone-900 dark:text-stone-100">Create an account</h1>
-        <p className="text-sm text-stone-500 dark:text-stone-400">Choose how you’ll use Daymark to get started.</p>
+        <p className="text-sm text-stone-500 dark:text-stone-400">Choose a customer or provider account.</p>
       </div>
 
       <div className="grid grid-cols-2 p-1 rounded-full bg-surface-200 dark:bg-surface-800 border border-surface-300 dark:border-surface-800 text-xs font-bold">

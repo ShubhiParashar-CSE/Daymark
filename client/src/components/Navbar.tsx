@@ -42,10 +42,10 @@ export const Navbar: React.FC = () => {
   const handleLogout = async () => {
     try {
       await logout();
-      showToast('Logged out successfully', 'info');
+      showToast('Signed out.', 'info');
       navigate('/');
     } catch {
-      showToast('Logout failed', 'error');
+      showToast('Could not sign out. Try again.', 'error');
     }
   };
 

@@ -28,10 +28,10 @@ export const AdminPage: React.FC = () => {
   const handleToggleUser = async (userId: string, currentActive: boolean) => {
     try {
       await apiRequest(`/admin/users/${userId}/toggle-active`, { method: 'PATCH' });
-      showToast(`User successfully ${currentActive ? 'deactivated' : 'reactivated'}`, 'success');
+      showToast(`Account ${currentActive ? 'deactivated' : 'reactivated'}.`, 'success');
       refetchUsers();
     } catch (err: any) {
-      showToast(err.message || 'Action failed', 'error');
+      showToast(err.message || 'Account status was not changed. Try again.', 'error');
     }
   };
 

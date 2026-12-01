@@ -54,7 +54,7 @@ router.post('/logout', (_req: Request, res: Response) => {
     secure: COOKIE_OPTIONS.secure,
     sameSite: COOKIE_OPTIONS.sameSite,
   });
-  res.status(200).json({ message: 'Logged out successfully' });
+  res.status(200).json({ message: 'Signed out.' });
 });
 
 router.get('/me', requireAuth, async (req: Request, res: Response, next: NextFunction) => {

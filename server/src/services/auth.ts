@@ -24,7 +24,7 @@ export const SignupSchema = z.object({
   }
   return true;
 }, {
-  message: 'Business name, category, and city are required for provider accounts',
+  message: 'Enter a business name, category, and city to create a provider account.',
   path: ['business_name'],
 });
 
