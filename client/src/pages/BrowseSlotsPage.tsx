@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -48,6 +49,8 @@ export const BrowseSlotsPage: React.FC = () => {
   const { user } = useAuth();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const isCustomer = user?.role === 'customer';
 
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedCity, setSelectedCity] = useState('All Cities');
@@ -449,24 +452,28 @@ export const BrowseSlotsPage: React.FC = () => {
                           remainingSpots={slot.remaining_spots}
                         />
 
-                        <button
-                          disabled={isFull}
-                          onClick={() => handleStartBooking(slot)}
-                          className={`w-full py-2.5 px-4 rounded-xl font-semibold text-xs transition-all flex items-center justify-center gap-1.5 ${
-                            isFull
-                              ? 'bg-stone-200 dark:bg-surface-800 text-stone-400 dark:text-stone-600 cursor-not-allowed'
-                              : 'bg-stone-900 hover:bg-stone-800 text-white dark:bg-stone-100 dark:text-stone-950 dark:hover:bg-stone-200'
-                          }`}
-                        >
-                          {isFull ? (
-                            'Fully Booked'
-                          ) : (
-                            <>
-                              <span>Book Slot</span>
-                              <ArrowRight className="w-3.5 h-3.5" />
-                            </>
-                          )}
-                        </button>
+                        {isFull ? (
+                          <span className="block w-full py-2.5 px-4 rounded-xl bg-stone-200 dark:bg-surface-800 text-stone-400 dark:text-stone-600 text-center font-semibold text-xs">
+                            Fully Booked
+                          </span>
+                        ) : isCustomer ? (
+                          <button
+                            onClick={() => handleStartBooking(slot)}
+                            className="w-full py-2.5 px-4 rounded-xl bg-stone-900 hover:bg-stone-800 text-white dark:bg-stone-100 dark:text-stone-950 dark:hover:bg-stone-200 font-semibold text-xs transition-all flex items-center justify-center gap-1.5"
+                          >
+                            <span>Book Slot</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                        ) : user ? (
+                          <span className="block w-full py-2.5 text-center text-xs text-stone-500 dark:text-stone-400">View only</span>
+                        ) : (
+                          <button
+                            onClick={() => navigate('/login')}
+                            className="w-full py-2.5 text-center text-xs font-semibold text-stone-600 dark:text-stone-300 hover:text-brand-700 dark:hover:text-brand-300"
+                          >
+                            Log in to book
+                          </button>
+                        )}
                       </div>
                     </div>
                   );
@@ -490,9 +497,19 @@ export const BrowseSlotsPage: React.FC = () => {
               </div>
               <CapacityBar capacity={summarySlot.capacity} remainingSpots={summarySlot.remaining_spots} />
               {summarySlot.price_note && <p className="text-xs text-stone-500">{summarySlot.price_note}</p>}
-              <button type="button" disabled={summarySlot.remaining_spots <= 0} onClick={() => handleStartBooking(summarySlot)} className="w-full min-h-11 rounded-full bg-stone-900 text-white hover:bg-stone-800 dark:bg-stone-100 dark:text-stone-950 font-semibold text-xs disabled:opacity-40 disabled:cursor-not-allowed">
-                {summarySlot.remaining_spots > 0 ? 'Hold this slot' : 'Fully booked'}
-              </button>
+              {summarySlot.remaining_spots <= 0 ? (
+                <span className="block w-full min-h-11 py-3 rounded-full bg-surface-200 dark:bg-surface-800 text-center text-xs font-semibold text-stone-500">Fully booked</span>
+              ) : isCustomer ? (
+                <button type="button" onClick={() => handleStartBooking(summarySlot)} className="w-full min-h-11 rounded-full bg-stone-900 text-white hover:bg-stone-800 dark:bg-stone-100 dark:text-stone-950 font-semibold text-xs">
+                  Hold this slot
+                </button>
+              ) : user ? (
+                <span className="block w-full py-3 text-center text-xs text-stone-500 dark:text-stone-400">View only</span>
+              ) : (
+                <button type="button" onClick={() => navigate('/login')} className="w-full min-h-11 text-center text-xs font-semibold text-stone-600 dark:text-stone-300 hover:text-brand-700 dark:hover:text-brand-300">
+                  Log in to book
+                </button>
+              )}
               {slotConflictMessage && <p role="alert" className="text-xs text-status-warning" aria-live="assertive">{slotConflictMessage}</p>}
               <p className="hidden lg:block text-[10px] text-stone-500 text-center">A 10-minute hold gives you time to confirm.</p>
             </div>
