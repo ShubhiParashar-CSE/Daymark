@@ -1,5 +1,7 @@
 {
   "name": "daymark-client",
+  "description": "React web client for Daymark appointment bookings.",
+  "license": "MIT",
   "version": "1.0.0",
   "private": true,
   "type": "module",

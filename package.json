@@ -1,5 +1,7 @@
 {
-  "name": "daymark",
+  "name": "daymark-appointment-booking",
+  "description": "Appointment booking platform for customers and service providers.",
+  "license": "MIT",
   "version": "1.0.0",
   "private": true,
   "workspaces": [
