@@ -1,36 +1,47 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Timer, AlertTriangle } from 'lucide-react';
 
 interface HoldCountdownProps {
-  holdExpiresAt: string;
+  holdSecondsRemaining: number;
+  fetchedAt: number;
   onExpire?: () => void;
   compact?: boolean;
 }
 
 export const HoldCountdown: React.FC<HoldCountdownProps> = ({
-  holdExpiresAt,
+  holdSecondsRemaining,
+  fetchedAt,
   onExpire,
   compact = false,
 }) => {
+  const onExpireRef = useRef(onExpire);
+  onExpireRef.current = onExpire;
+
   const [secondsLeft, setSecondsLeft] = useState<number>(() => {
-    const diff = Math.floor((new Date(holdExpiresAt).getTime() - Date.now()) / 1000);
-    return Math.max(0, diff);
+    return Math.max(0, holdSecondsRemaining - Math.floor((Date.now() - fetchedAt) / 1000));
   });
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      const diff = Math.floor((new Date(holdExpiresAt).getTime() - Date.now()) / 1000);
+    let hasExpired = false;
+    let interval: ReturnType<typeof setInterval>;
+    const updateCountdown = () => {
+      const diff = holdSecondsRemaining - Math.floor((Date.now() - fetchedAt) / 1000);
       if (diff <= 0) {
         setSecondsLeft(0);
-        clearInterval(interval);
-        if (onExpire) onExpire();
+        if (!hasExpired) {
+          hasExpired = true;
+          clearInterval(interval);
+          onExpireRef.current?.();
+        }
       } else {
         setSecondsLeft(diff);
       }
-    }, 1000);
+    };
+    interval = setInterval(updateCountdown, 1000);
+    updateCountdown();
 
     return () => clearInterval(interval);
-  }, [holdExpiresAt, onExpire]);
+  }, [holdSecondsRemaining, fetchedAt]);
 
   const minutes = Math.floor(secondsLeft / 60);
   const seconds = secondsLeft % 60;

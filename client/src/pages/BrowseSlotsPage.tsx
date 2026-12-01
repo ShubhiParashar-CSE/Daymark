@@ -60,6 +60,7 @@ export const BrowseSlotsPage: React.FC = () => {
   const [activeSlot, setActiveSlot] = useState<SlotItem | null>(null);
   const [isBooking, setIsBooking] = useState(false);
   const [pendingBooking, setPendingBooking] = useState<any | null>(null);
+  const [holdExpired, setHoldExpired] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
   const [slotConflictMessage, setSlotConflictMessage] = useState('');
 
@@ -127,6 +128,7 @@ export const BrowseSlotsPage: React.FC = () => {
     setActiveSlot(slot);
     setIsBooking(true);
     setPendingBooking(null);
+    setHoldExpired(false);
     setSlotConflictMessage('');
 
     try {
@@ -134,7 +136,7 @@ export const BrowseSlotsPage: React.FC = () => {
         method: 'POST',
         body: JSON.stringify({ slot_id: slot.id }),
       });
-      setPendingBooking(res.booking);
+      setPendingBooking({ ...res.booking, hold_fetched_at: Date.now() });
       showToast('Spot reserved! You have 10 minutes to confirm your booking.', 'success');
       queryClient.invalidateQueries({ queryKey: ['slots'] });
       queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
@@ -575,18 +577,21 @@ export const BrowseSlotsPage: React.FC = () => {
             {pendingBooking && (
               <div className="flex items-center justify-between p-3.5 rounded-xl bg-brand-50/80 dark:bg-brand-950/40 border border-brand-200 dark:border-brand-800/60">
                 <HoldCountdown
-                  holdExpiresAt={pendingBooking.hold_expires_at}
+                  holdSecondsRemaining={Number(pendingBooking.hold_seconds_remaining)}
+                  fetchedAt={pendingBooking.hold_fetched_at}
                   onExpire={() => {
+                    setHoldExpired(true);
                     showToast('Your 10-minute hold has elapsed', 'error');
-                    setIsBooking(false);
                   }}
                 />
               </div>
             )}
 
-            <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
-              Clicking <strong>Confirm Booking</strong> secures this spot permanently. If not confirmed before the hold timer elapses, the spot returns to the open pool automatically.
-            </p>
+            {!holdExpired && (
+              <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
+                Clicking <strong>Confirm Booking</strong> secures this spot permanently. If not confirmed before the hold timer elapses, the spot returns to the open pool automatically.
+              </p>
+            )}
 
             <div className="flex items-center gap-3 pt-2">
               <button
@@ -600,14 +605,29 @@ export const BrowseSlotsPage: React.FC = () => {
               >
                 Cancel Hold
               </button>
-              <button
-                type="button"
-                disabled={isConfirming || !pendingBooking}
-                onClick={handleConfirmBooking}
-                className="w-1/2 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
-              >
-                {isConfirming ? 'Confirming...' : 'Confirm Booking'}
-              </button>
+              {holdExpired ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsBooking(false);
+                    setActiveSlot(null);
+                    setPendingBooking(null);
+                    setHoldExpired(false);
+                  }}
+                  className="w-1/2 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm transition-all"
+                >
+                  Hold expired, book again
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={isConfirming || !pendingBooking}
+                  onClick={handleConfirmBooking}
+                  className="w-1/2 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
+                >
+                  {isConfirming ? 'Confirming...' : 'Confirm Booking'}
+                </button>
+              )}
             </div>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { apiRequest } from '../api/client';
 import { useToast } from '../context/ToastContext';
 import { HoldCountdown } from '../components/HoldCountdown';
@@ -21,6 +22,8 @@ interface CustomerBooking {
   customer_id: string;
   status: 'pending' | 'confirmed' | 'cancelled' | 'expired' | 'completed';
   hold_expires_at: string | null;
+  hold_seconds_remaining: number | null;
+  hold_fetched_at?: number;
   created_at: string;
   slot_title: string;
   starts_at: string;
@@ -36,8 +39,10 @@ interface CustomerBooking {
 export const CustomerBookingsPage: React.FC = () => {
   const { showToast } = useToast();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState<'active' | 'completed' | 'cancelled' | 'all'>('active');
+  const [expiredBookingIds, setExpiredBookingIds] = useState<Set<string>>(() => new Set());
 
   // Reschedule state
   const [rescheduleBooking, setRescheduleBooking] = useState<CustomerBooking | null>(null);
@@ -51,7 +56,8 @@ export const CustomerBookingsPage: React.FC = () => {
     queryKey: ['my-bookings'],
     queryFn: async () => {
       const res = await apiRequest<{ bookings: CustomerBooking[] }>('/bookings/my');
-      return res.bookings;
+      const fetchedAt = Date.now();
+      return res.bookings.map((booking) => ({ ...booking, hold_fetched_at: fetchedAt }));
     },
   });
 
@@ -204,6 +210,7 @@ export const CustomerBookingsPage: React.FC = () => {
           {filteredBookings.map((b) => {
             const isPending = b.status === 'pending';
             const isConfirmed = b.status === 'confirmed';
+            const isHoldExpired = isPending && (expiredBookingIds.has(b.id) || Number(b.hold_seconds_remaining) <= 0);
             const isCancelable = isPending || isConfirmed;
 
             return (
@@ -255,11 +262,12 @@ export const CustomerBookingsPage: React.FC = () => {
                   </div>
 
                   {/* Hold Timer banner for pending */}
-                  {isPending && b.hold_expires_at && (
+                  {isPending && b.hold_seconds_remaining !== null && (
                     <div className="pt-1">
                       <HoldCountdown
-                        holdExpiresAt={b.hold_expires_at}
-                        onExpire={() => refetch()}
+                        holdSecondsRemaining={b.hold_seconds_remaining}
+                        fetchedAt={b.hold_fetched_at ?? Date.now()}
+                        onExpire={() => setExpiredBookingIds((current) => new Set(current).add(b.id))}
                       />
                     </div>
                   )}
@@ -267,12 +275,21 @@ export const CustomerBookingsPage: React.FC = () => {
 
                 {/* Actions */}
                 <div className="flex flex-wrap items-center gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-surface-200 dark:border-surface-800">
-                  {isPending && (
+                  {isPending && !isHoldExpired && (
                     <button
                       onClick={() => handleConfirmPending(b.id)}
                       className="min-h-11 px-5 py-2 rounded-full bg-stone-900 hover:bg-stone-800 text-white dark:bg-stone-100 dark:text-stone-950 font-semibold text-xs transition-all"
                     >
                       Confirm Now
+                    </button>
+                  )}
+
+                  {isHoldExpired && (
+                    <button
+                      onClick={() => navigate('/browse')}
+                      className="min-h-11 px-5 py-2 rounded-full bg-stone-900 hover:bg-stone-800 text-white dark:bg-stone-100 dark:text-stone-950 font-semibold text-xs transition-all"
+                    >
+                      Hold expired, book again
                     </button>
                   )}
 

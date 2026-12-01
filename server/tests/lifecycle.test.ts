@@ -79,6 +79,14 @@ describe('Booking Lifecycle, Expiry, Reschedule & Permissions', () => {
     expect(bookRes.status).toBe(201);
     expect(bookRes.body.booking.status).toBe('pending');
     expect(bookRes.body.booking.hold_expires_at).toBeDefined();
+    expect(bookRes.body.booking.hold_seconds_remaining).toBeGreaterThan(0);
+    expect(bookRes.body.booking.hold_seconds_remaining).toBeLessThanOrEqual(600);
+
+    const myBookingsRes = await request(app)
+      .get('/api/bookings/my')
+      .set('Cookie', customer1Cookie);
+    expect(myBookingsRes.status).toBe(200);
+    expect(myBookingsRes.body.bookings[0].hold_seconds_remaining).toBeGreaterThan(0);
 
     const bookingId = bookRes.body.booking.id;
 

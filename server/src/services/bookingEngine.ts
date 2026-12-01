@@ -218,7 +218,9 @@ export async function createBooking(customerId: string, slotId: string): Promise
     const insertRes = await client.query<Booking>(
       `INSERT INTO bookings (slot_id, customer_id, status, hold_expires_at, created_at, updated_at)
        VALUES ($1, $2, 'pending', NOW() + INTERVAL '10 minutes', NOW(), NOW())
-       RETURNING id, slot_id, customer_id, status, hold_expires_at, created_at, updated_at`,
+       RETURNING id, slot_id, customer_id, status, hold_expires_at,
+         GREATEST(0, FLOOR(EXTRACT(EPOCH FROM hold_expires_at - NOW())))::int AS hold_seconds_remaining,
+         created_at, updated_at`,
       [slotId, customerId]
     );
 
@@ -517,7 +519,12 @@ export async function rescheduleBooking(
 export async function getCustomerBookings(customerId: string) {
   const sql = `
     SELECT 
-      b.id, b.slot_id, b.customer_id, b.status, b.hold_expires_at, b.created_at, b.updated_at,
+      b.id, b.slot_id, b.customer_id, b.status, b.hold_expires_at,
+      CASE WHEN b.status = 'pending' AND b.hold_expires_at IS NOT NULL
+        THEN GREATEST(0, FLOOR(EXTRACT(EPOCH FROM b.hold_expires_at - NOW())))::int
+        ELSE NULL
+      END AS hold_seconds_remaining,
+      b.created_at, b.updated_at,
       s.title as slot_title, s.starts_at, s.ends_at, s.capacity, s.price_note, s.status as slot_status,
       p.id as provider_id, p.business_name, p.category, p.city
     FROM bookings b

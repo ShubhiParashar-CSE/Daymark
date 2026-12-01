@@ -40,6 +40,7 @@ export interface Booking {
   customer_id: string;
   status: BookingStatus;
   hold_expires_at: string | null;
+  hold_seconds_remaining?: number | null;
   created_at: string;
   updated_at: string;
 }
