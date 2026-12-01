@@ -130,6 +130,51 @@ describe('Provider Slots & Management API', () => {
     expect(found.remaining_spots).toBe(3);
   });
 
+  it('keeps per-slot attendee counts and capacity aligned with real booking states', async () => {
+    const startsAt = new Date(Date.now() + 4 * 24 * 60 * 60 * 1000);
+    const endsAt = new Date(startsAt.getTime() + 60 * 60 * 1000);
+    const slotRes = await request(app)
+      .post('/api/provider/slots')
+      .set('Cookie', providerCookie)
+      .send({
+        title: 'Booking Count Verification',
+        starts_at: startsAt.toISOString(),
+        ends_at: endsAt.toISOString(),
+        capacity: 5,
+      });
+    expect(slotRes.status).toBe(201);
+
+    const pendingCustomer = await request(app)
+      .post('/api/auth/signup')
+      .send({ name: 'Pending Customer', email: `pending_${Date.now()}@test.com`, password: 'password123', role: 'customer' });
+    const completedCustomer = await request(app)
+      .post('/api/auth/signup')
+      .send({ name: 'Completed Customer', email: `completed_${Date.now()}@test.com`, password: 'password123', role: 'customer' });
+    const slotId = slotRes.body.slot.id;
+
+    await query(
+      `INSERT INTO bookings (slot_id, customer_id, status, hold_expires_at)
+       VALUES ($1, $2, 'confirmed', NULL),
+              ($1, $3, 'pending', NOW() + INTERVAL '10 minutes'),
+              ($1, $4, 'completed', NULL)`,
+      [slotId, customerId, pendingCustomer.body.user.id, completedCustomer.body.user.id]
+    );
+
+    const slotsRes = await request(app)
+      .get('/api/provider/slots')
+      .set('Cookie', providerCookie);
+    const slot = slotsRes.body.slots.find((item: any) => item.id === slotId);
+    expect(slot.confirmed_bookings_count).toBe(1);
+    expect(slot.completed_bookings_count).toBe(1);
+    expect(slot.active_bookings_count).toBe(2);
+    expect(slot.remaining_spots).toBe(slot.capacity - slot.active_bookings_count);
+
+    const attendeesRes = await request(app)
+      .get(`/api/provider/slots/${slotId}/bookings`)
+      .set('Cookie', providerCookie);
+    expect(attendeesRes.body.bookings).toHaveLength(3);
+  });
+
   it('allows provider to update slot details and increase capacity', async () => {
     const res = await request(app)
       .patch(`/api/provider/slots/${testSlotId}`)
