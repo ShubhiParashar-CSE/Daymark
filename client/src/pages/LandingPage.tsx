@@ -14,9 +14,16 @@ const CATEGORIES = [
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
   const { data: upcoming, isLoading } = useQuery({
-    queryKey: ['slots', 'landing', 6],
-    queryFn: () => apiRequest<{ slots: any[] }>('/slots?limit=6'),
+    queryKey: ['slots', 'landing', 50],
+    queryFn: () => apiRequest<{ slots: any[] }>('/slots?limit=50'),
   });
+  const availableSlots = (upcoming?.slots || []).filter((slot: any) => slot.remaining_spots > 0);
+  const formatSlotDateTime = (dateStr: string) => {
+    const date = new Date(dateStr);
+    const day = date.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+    const time = date.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
+    return `${day} · ${time}`;
+  };
 
   return (
     <div className="space-y-20 md:space-y-28 pb-20">
@@ -56,13 +63,13 @@ export const LandingPage: React.FC = () => {
             </div>
             <div className="grid md:grid-cols-[1fr_0.78fr] gap-3">
               <div className="space-y-2">
-                {(upcoming?.slots || []).slice(0, 3).map((slot: any, index: number) => (
+                {availableSlots.slice(0, 3).map((slot: any, index: number) => (
                   <Link to="/slots" key={slot.id} className="flex items-center justify-between gap-3 rounded-2xl bg-surface-50 dark:bg-surface-800 border border-surface-200 dark:border-surface-700 p-3.5 hover:border-brand-300">
                     <div className="min-w-0"><p className="text-xs font-bold truncate">{slot.title}</p><p className="text-[10px] text-stone-500 truncate mt-1">{slot.business_name} · {slot.city}</p></div>
-                    <span className={`shrink-0 rounded-full px-3 py-1.5 text-[10px] font-bold tabular-nums ${index === 0 ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-950' : 'bg-brand-100 text-stone-900 dark:text-stone-100'}`}>{new Date(slot.starts_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
+                    <span className={`shrink-0 rounded-full px-3 py-1.5 text-[10px] font-bold tabular-nums ${index === 0 ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-950' : 'bg-brand-100 text-stone-900 dark:text-stone-100'}`}>{formatSlotDateTime(slot.starts_at)}</span>
                   </Link>
                 ))}
-                {(!upcoming?.slots?.length) && <div className="rounded-2xl bg-surface-50 dark:bg-surface-800 p-5 text-xs text-stone-500">New appointment times will appear here.</div>}
+                {!availableSlots.length && <div className="rounded-2xl bg-surface-50 dark:bg-surface-800 p-5 text-xs text-stone-500">New appointment times will appear here.</div>}
                 <div className="flex items-center gap-2 rounded-2xl bg-stone-900 text-white dark:bg-black p-3.5"><Clock className="w-4 h-4 text-brand-300" /><p className="text-[11px]">A 10-minute hold while you confirm your plans.</p></div>
               </div>
               <div className="rounded-2xl bg-[#17171c] p-4 text-white flex flex-col justify-between min-h-44">
@@ -87,11 +94,11 @@ export const LandingPage: React.FC = () => {
         </div>
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">{[1,2,3].map(i => <div key={i} className="h-36 rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 animate-pulse" />)}</div>
-        ) : upcoming?.slots?.length ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">{upcoming.slots.slice(0,6).map((slot:any) => (
+        ) : availableSlots.length ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">{availableSlots.slice(0,6).map((slot:any) => (
             <Link key={slot.id} to="/slots" className="p-5 rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 hover:border-brand-500/50 transition-all space-y-3">
               <h3 className="font-bold text-stone-900 dark:text-stone-100">{slot.title}</h3>
-              <p className="text-xs text-stone-500 dark:text-stone-400 flex items-center gap-1"><Calendar className="w-3.5 h-3.5" />{new Date(slot.starts_at).toLocaleString('en-IN')}</p>
+              <p className="text-xs text-stone-500 dark:text-stone-400 flex items-center gap-1"><Calendar className="w-3.5 h-3.5" />{formatSlotDateTime(slot.starts_at)}</p>
               <p className="text-xs text-stone-500 dark:text-stone-400 flex items-center gap-1"><Building2 className="w-3.5 h-3.5" />{slot.business_name}</p>
               <p className="text-xs text-stone-500 dark:text-stone-400 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{slot.city} • {slot.remaining_spots} spot{slot.remaining_spots === 1 ? '' : 's'} left</p>
             </Link>
