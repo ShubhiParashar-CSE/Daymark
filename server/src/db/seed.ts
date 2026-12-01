@@ -15,6 +15,108 @@ export async function seedDatabase() {
   const defaultPasswordHash = await hashPassword('password123');
   const adminPasswordHash = await hashPassword('admin123');
 
+  const providersData = [
+    {
+      name: 'Dr. Priya Sharma',
+      email: 'priya@careplus.in',
+      business_name: 'CarePlus Multi-Speciality Clinic',
+      category: 'Health & Medical',
+      description: 'General medicine, pediatric care, and preventive health checks.',
+      city: 'Bengaluru',
+      slot_titles: ['General consultation', 'Preventive health check', 'Pediatric review'],
+      price_note: 'From ₹500',
+    },
+    {
+      name: 'Coach Rajesh Kumar',
+      email: 'rajesh@velocityturf.in',
+      business_name: 'Velocity Turf & Sports Arena',
+      category: 'Sports & Fitness',
+      description: 'Football, box cricket, and athletic conditioning on professional turf.',
+      city: 'Mumbai',
+      slot_titles: ['Football turf session', 'Box cricket session', 'Athletic conditioning'],
+      price_note: 'From ₹1,000 / hour',
+    },
+    {
+      name: 'Ananya Sen',
+      email: 'ananya@luxestudio.in',
+      business_name: 'Luxe Studio & Spa',
+      category: 'Beauty & Wellness',
+      description: 'Hair styling, organic skincare, and restorative wellness treatments.',
+      city: 'Delhi NCR',
+      slot_titles: ['Signature styling', 'Organic facial', 'Restorative massage'],
+      price_note: 'From ₹1,200',
+    },
+    {
+      name: 'Vikram Mehta',
+      email: 'vikram@apexmath.in',
+      business_name: 'Apex Academy & Learning Hub',
+      category: 'Education & Tutoring',
+      description: 'Mathematics, physics, and competitive exam coaching.',
+      city: 'Bengaluru',
+      slot_titles: ['Mathematics coaching', 'Physics doubt-clearing', 'Exam preparation'],
+      price_note: 'From ₹400 / session',
+    },
+    {
+      name: 'Dr. Arjun Rao',
+      email: 'arjun@wellspring.in',
+      business_name: 'Wellspring Family Health',
+      category: 'Health & Medical',
+      description: 'Family medicine, nutrition guidance, and follow-up consultations.',
+      city: 'Mumbai',
+      slot_titles: ['Family consultation', 'Nutrition review', 'Follow-up appointment'],
+      price_note: 'From ₹600',
+    },
+  ];
+
+  const customersData = [
+    { name: 'Rohit Verma', email: 'rohit@example.com' },
+    { name: 'Sneha Patel', email: 'sneha@example.com' },
+    { name: 'Amit Shah', email: 'amit@example.com' },
+    { name: 'Kavita Rao', email: 'kavita@example.com' },
+    { name: 'Rahul Nair', email: 'rahul@example.com' },
+    { name: 'Meera Iyer', email: 'meera@example.com' },
+    { name: 'Arjun Desai', email: 'arjun@example.com' },
+    { name: 'Nisha Kapoor', email: 'nisha@example.com' },
+    { name: 'Kabir Joshi', email: 'kabir@example.com' },
+    { name: 'Isha Menon', email: 'isha@example.com' },
+    { name: 'Dev Malhotra', email: 'dev@example.com' },
+    { name: 'Tara Bose', email: 'tara@example.com' },
+  ];
+
+  const indiaDateAt = (daysFromToday: number, hour: number, minute: number) => {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+    }).formatToParts(new Date());
+    const part = (type: string) => Number(parts.find((item) => item.type === type)?.value);
+    const indiaDay = new Date(Date.UTC(part('year'), part('month') - 1, part('day') + daysFromToday));
+    return new Date(Date.UTC(
+      indiaDay.getUTCFullYear(),
+      indiaDay.getUTCMonth(),
+      indiaDay.getUTCDate(),
+      hour - 5,
+      minute - 30
+    ));
+  };
+
+  const insertBooking = async (
+    client: Parameters<Parameters<typeof withTransaction>[0]>[0],
+    slotId: string,
+    customerId: string,
+    status: 'pending' | 'confirmed' | 'completed' | 'cancelled'
+  ) => {
+    const holdExpiresAt = status === 'pending'
+      ? new Date(Date.now() + 10 * 60_000).toISOString()
+      : null;
+    await client.query(
+      `INSERT INTO bookings (slot_id, customer_id, status, hold_expires_at)
+       VALUES ($1, $2, $3, $4)`,
+      [slotId, customerId, status, holdExpiresAt]
+    );
+  };
+
   await withTransaction(async (client) => {
     // 1. Admin
     await client.query(
@@ -22,42 +124,6 @@ export async function seedDatabase() {
        VALUES ('Daymark Admin', 'admin@daymark.com', $1, 'admin')`,
       [adminPasswordHash]
     );
-
-    // 2. Providers
-    const providersData = [
-      {
-        name: 'Dr. Priya Sharma',
-        email: 'priya@careplus.in',
-        business_name: 'CarePlus Multi-Speciality Clinic',
-        category: 'Health & Medical',
-        description: 'Comprehensive general medicine, pediatric care, and preventive health checks.',
-        city: 'Bengaluru',
-      },
-      {
-        name: 'Coach Rajesh Kumar',
-        email: 'rajesh@velocityturf.in',
-        business_name: 'Velocity Turf & Sports Arena',
-        category: 'Sports & Fitness',
-        description: 'FIFA-grade artificial turf for football, box cricket, and athletic conditioning.',
-        city: 'Bengaluru',
-      },
-      {
-        name: 'Ananya Sen',
-        email: 'ananya@luxestudio.in',
-        business_name: 'Luxe Studio & Spa',
-        category: 'Beauty & Wellness',
-        description: 'Premium hair styling, organic skincare, and holistic wellness treatments.',
-        city: 'Mumbai',
-      },
-      {
-        name: 'Vikram Mehta',
-        email: 'vikram@apexmath.in',
-        business_name: 'Apex Academy & Learning Hub',
-        category: 'Education & Tutoring',
-        description: 'Advanced mathematics, physics mentoring, and competitive exam coaching.',
-        city: 'Bengaluru',
-      },
-    ];
 
     const providerRecords: { id: string; user_id: string; business_name: string }[] = [];
 
@@ -79,15 +145,6 @@ export async function seedDatabase() {
       providerRecords.push(pRes.rows[0]);
     }
 
-    // 3. Customers
-    const customersData = [
-      { name: 'Rohit Verma', email: 'rohit@example.com' },
-      { name: 'Sneha Patel', email: 'sneha@example.com' },
-      { name: 'Amit Shah', email: 'amit@example.com' },
-      { name: 'Kavita Rao', email: 'kavita@example.com' },
-      { name: 'Rahul Nair', email: 'rahul@example.com' },
-    ];
-
     const customerIds: string[] = [];
     for (const c of customersData) {
       const cRes = await client.query(
@@ -99,138 +156,93 @@ export async function seedDatabase() {
       customerIds.push(cRes.rows[0].id);
     }
 
-    // 4. Slots (Upcoming relative to now)
-    const now = new Date();
-    // Helper to get future date at specific hour
-    const getSlotTime = (daysAhead: number, startHour: number, durationHours: number = 1) => {
-      const d = new Date(now);
-      d.setDate(d.getDate() + daysAhead);
-      d.setHours(startHour, 0, 0, 0);
-      const ends = new Date(d);
-      ends.setHours(startHour + durationHours, 0, 0, 0);
-      return { starts_at: d.toISOString(), ends_at: ends.toISOString() };
-    };
-
-    const slotsData = [
-      // CarePlus Clinic
-      {
-        provider_id: providerRecords[0].id,
-        title: 'Morning General Consultation',
-        ...getSlotTime(1, 9, 1),
-        capacity: 3,
-        price_note: '₹500 consultation fee',
-      },
-      {
-        provider_id: providerRecords[0].id,
-        title: 'Pediatric Health Checkup',
-        ...getSlotTime(1, 11, 1),
-        capacity: 2,
-        price_note: '₹700 consultation fee',
-      },
-      {
-        provider_id: providerRecords[0].id,
-        title: 'Evening Health Review',
-        ...getSlotTime(2, 17, 1),
-        capacity: 4,
-        price_note: '₹500 consultation fee',
-      },
-
-      // Velocity Turf
-      {
-        provider_id: providerRecords[1].id,
-        title: '5v5 Football Turf - Morning Slot',
-        ...getSlotTime(1, 6, 2),
-        capacity: 10,
-        price_note: '₹1200 / hr per team',
-      },
-      {
-        provider_id: providerRecords[1].id,
-        title: 'Prime Evening Football Match',
-        ...getSlotTime(1, 19, 2),
-        capacity: 10,
-        price_note: '₹1500 / hr per team',
-      },
-      {
-        provider_id: providerRecords[1].id,
-        title: 'Weekend Cricket Nets & Box Cricket',
-        ...getSlotTime(2, 8, 2),
-        capacity: 8,
-        price_note: '₹1000 / hr',
-      },
-
-      // Luxe Studio
-      {
-        provider_id: providerRecords[2].id,
-        title: 'Signature Haircut & Styling Session',
-        ...getSlotTime(1, 14, 1),
-        capacity: 1,
-        price_note: '₹1200 styling package',
-      },
-      {
-        provider_id: providerRecords[2].id,
-        title: 'Deep Cleansing Organic Facial',
-        ...getSlotTime(2, 12, 1),
-        capacity: 2,
-        price_note: '₹2500 glow treatment',
-      },
-
-      // Apex Academy
-      {
-        provider_id: providerRecords[3].id,
-        title: 'Calculus & Linear Algebra Masterclass',
-        ...getSlotTime(1, 16, 2),
-        capacity: 5,
-        price_note: '₹400 / session',
-      },
-      {
-        provider_id: providerRecords[3].id,
-        title: '1-on-1 Physics Doubt Clearing',
-        ...getSlotTime(2, 10, 1),
-        capacity: 1,
-        price_note: '₹800 / session',
-      },
+    const timeSlots = [
+      { hour: 9, minute: 0 },
+      { hour: 10, minute: 0 },
+      { hour: 11, minute: 30 },
+      { hour: 13, minute: 0 },
+      { hour: 15, minute: 0 },
     ];
+    let futureSlotCount = 0;
+    let pastSlotCount = 0;
+    let bookingCount = 0;
 
-    const slotRecords: { id: string; provider_id: string; capacity: number }[] = [];
-    for (const s of slotsData) {
-      const sRes = await client.query(
-        `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, price_note, status)
-         VALUES ($1, $2, $3, $4, $5, $6, 'open')
-         RETURNING id, provider_id, capacity`,
-        [s.provider_id, s.title, s.starts_at, s.ends_at, s.capacity, s.price_note]
-      );
-      slotRecords.push(sRes.rows[0]);
+    for (let providerIndex = 0; providerIndex < providersData.length; providerIndex += 1) {
+      const provider = providersData[providerIndex];
+
+      for (let dayIndex = 0; dayIndex < 7; dayIndex += 1) {
+        const dayOffset = dayIndex + 1;
+        const slotsPerDay = 3 + ((dayIndex + providerIndex) % 3);
+
+        for (let slotIndex = 0; slotIndex < slotsPerDay; slotIndex += 1) {
+          const time = timeSlots[slotIndex];
+          const startsAt = indiaDateAt(dayOffset, time.hour, time.minute);
+          const durationMinutes = slotIndex % 2 === 0 ? 60 : 30;
+          const endsAt = new Date(startsAt.getTime() + durationMinutes * 60_000);
+          const isPendingDemo = dayOffset === 1 && providerIndex === 0 && slotIndex === 0;
+          const capacity = isPendingDemo
+            ? 5
+            : 1 + ((providerIndex * 3 + dayIndex * 2 + slotIndex * 5) % 12);
+          const pattern = (dayIndex + providerIndex + slotIndex) % 5;
+          const occupiedCount = isPendingDemo
+            ? 3
+            : pattern === 0 || pattern === 4
+              ? 0
+              : pattern === 1
+                ? Math.max(1, capacity - 1)
+                : pattern === 2
+                  ? capacity
+                  : Math.max(1, Math.floor(capacity / 2));
+          const title = provider.slot_titles[(dayIndex + slotIndex) % provider.slot_titles.length];
+          const slotRes = await client.query<{ id: string }>(
+            `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, price_note, status)
+             VALUES ($1, $2, $3, $4, $5, $6, 'open')
+             RETURNING id`,
+            [providerRecords[providerIndex].id, title, startsAt.toISOString(), endsAt.toISOString(), capacity, provider.price_note]
+          );
+          futureSlotCount += 1;
+
+          for (let bookingIndex = 0; bookingIndex < occupiedCount; bookingIndex += 1) {
+            const customerId = customerIds[(providerIndex + dayIndex + slotIndex + bookingIndex) % customerIds.length];
+            const status = isPendingDemo && bookingIndex === 0 ? 'pending' : 'confirmed';
+            await insertBooking(client, slotRes.rows[0].id, customerId, status);
+            bookingCount += 1;
+          }
+
+          if (dayOffset === 4 && slotIndex === 0) {
+            const cancelledCustomer = customerIds[(providerIndex + dayIndex + 3) % customerIds.length];
+            await insertBooking(client, slotRes.rows[0].id, cancelledCustomer, 'cancelled');
+            bookingCount += 1;
+          }
+        }
+      }
+
+      for (const pastDay of [-2, -1]) {
+        const startsAt = indiaDateAt(pastDay, pastDay === -2 ? 10 : 14, 0);
+        const endsAt = new Date(startsAt.getTime() + 60 * 60_000);
+        const pastSlotRes = await client.query<{ id: string }>(
+          `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, price_note, status)
+           VALUES ($1, $2, $3, $4, 6, $5, 'open')
+           RETURNING id`,
+          [providerRecords[providerIndex].id, provider.slot_titles[0], startsAt.toISOString(), endsAt.toISOString(), provider.price_note]
+        );
+        pastSlotCount += 1;
+
+        const completedCount = 2 + ((providerIndex + Math.abs(pastDay)) % 3);
+        for (let bookingIndex = 0; bookingIndex < completedCount; bookingIndex += 1) {
+          const customerId = customerIds[(providerIndex + bookingIndex + Math.abs(pastDay)) % customerIds.length];
+          await insertBooking(client, pastSlotRes.rows[0].id, customerId, 'completed');
+          bookingCount += 1;
+        }
+      }
     }
 
-    // 5. Initial demo bookings
-    // Rohit booked CarePlus morning slot (confirmed)
-    await client.query(
-      `INSERT INTO bookings (slot_id, customer_id, status, hold_expires_at)
-       VALUES ($1, $2, 'confirmed', NULL)`,
-      [slotRecords[0].id, customerIds[0]]
-    );
-
-    // Sneha booked Velocity Turf morning slot (confirmed)
-    await client.query(
-      `INSERT INTO bookings (slot_id, customer_id, status, hold_expires_at)
-       VALUES ($1, $2, 'confirmed', NULL)`,
-      [slotRecords[3].id, customerIds[1]]
-    );
-
-    // Amit booked Luxe Studio haircut (pending with hold)
-    const holdExpiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
-    await client.query(
-      `INSERT INTO bookings (slot_id, customer_id, status, hold_expires_at)
-       VALUES ($1, $2, 'pending', $3)`,
-      [slotRecords[6].id, customerIds[2], holdExpiresAt]
-    );
-
     console.log('✅ Demo seed data successfully inserted:');
-    console.log(`   - 1 Admin (admin@daymark.com / admin123)`);
+    console.log('   - 1 Admin (admin@daymark.com / admin123)');
     console.log(`   - ${providerRecords.length} Providers (password: password123)`);
     console.log(`   - ${customerIds.length} Customers (password: password123)`);
-    console.log(`   - ${slotRecords.length} Slots across Bengaluru & Mumbai`);
-    console.log(`   - 3 Initial demo bookings (2 confirmed, 1 pending)`);
+    console.log(`   - ${futureSlotCount} future slots and ${pastSlotCount} historical slots`);
+    console.log(`   - ${bookingCount} bookings across open, full, held, completed, and cancelled states`);
   });
 }
 

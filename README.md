@@ -326,21 +326,31 @@ All routes are prefixed with `/api`.
 
 ## Demo Accounts
 
-The seed script creates the following accounts (all passwords are `password123` except
-the admin):
+The seed script creates five providers across the four service categories and twelve
+customers. All passwords are `password123` except the admin. Slot times use Asia/Kolkata;
+future availability covers the next seven days, with past appointments for completed
+booking examples.
 
 | Role     | Email                        | Password     | Notes                               |
 | -------- | ---------------------------- | ------------ | ----------------------------------- |
 | Admin    | `admin@daymark.com`          | `admin123`   | Platform administrator              |
-| Provider | `dr.sharma@apexclinic.com`   | `password123`| Apex Wellness Clinic, Bengaluru     |
-| Provider | `coach.ram@kingdomturf.com`  | `password123`| Kingdom Sports Turf, Bengaluru      |
-| Provider | `salon@luminarybeauty.com`   | `password123`| Luminary Beauty Studio, Mumbai      |
-| Provider | `tutor@mathgenius.com`       | `password123`| MathGenius Tutor Hub, Delhi NCR     |
-| Customer | `priya@example.com`          | `password123`| Sample customer with demo bookings  |
-| Customer | `arjun@example.com`          | `password123`|                                     |
-| Customer | `sunita@example.com`         | `password123`|                                     |
+| Provider | `priya@careplus.in`          | `password123`| CarePlus Multi-Speciality Clinic, Bengaluru |
+| Provider | `rajesh@velocityturf.in`     | `password123`| Velocity Turf & Sports Arena, Mumbai |
+| Provider | `ananya@luxestudio.in`       | `password123`| Luxe Studio & Spa, Delhi NCR         |
+| Provider | `vikram@apexmath.in`         | `password123`| Apex Academy & Learning Hub, Bengaluru |
+| Provider | `arjun@wellspring.in`        | `password123`| Wellspring Family Health, Mumbai     |
+| Customer | `rohit@example.com`          | `password123`| Sample customer with demo bookings  |
+| Customer | `sneha@example.com`          | `password123`|                                     |
+| Customer | `amit@example.com`           | `password123`|                                     |
+| Customer | `kavita@example.com`         | `password123`|                                     |
 | Customer | `rahul@example.com`          | `password123`|                                     |
-| Customer | `meena@example.com`          | `password123`|                                     |
+| Customer | `meera@example.com`          | `password123`|                                     |
+| Customer | `arjun@example.com`          | `password123`|                                     |
+| Customer | `nisha@example.com`          | `password123`|                                     |
+| Customer | `kabir@example.com`          | `password123`|                                     |
+| Customer | `isha@example.com`           | `password123`|                                     |
+| Customer | `dev@example.com`            | `password123`|                                     |
+| Customer | `tara@example.com`           | `password123`|                                     |
 
 ---
 
