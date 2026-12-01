@@ -12,7 +12,6 @@ describe('Booking Engine Concurrency Tests', () => {
   beforeAll(async () => {
     await runMigrations();
 
-    // Create a provider
     const pRes = await request(app)
       .post('/api/auth/signup')
       .send({
@@ -26,7 +25,6 @@ describe('Booking Engine Concurrency Tests', () => {
       });
     providerId = pRes.body.provider.id;
 
-    // Create 100 distinct customers for concurrent tests
     console.log('⚡ Pre-generating test customers for concurrency tests...');
     const defaultPasswordHash = await hashPassword('password123');
 
@@ -40,7 +38,6 @@ describe('Booking Engine Concurrency Tests', () => {
       );
       const userId = uRes.rows[0].id;
 
-      // Log them in to get auth cookie
       const loginRes = await request(app)
         .post('/api/auth/login')
         .send({ email, password: 'password123' });
@@ -57,7 +54,6 @@ describe('Booking Engine Concurrency Tests', () => {
   });
 
   it('Capacity = 1: 50 concurrent booking requests -> exactly 1 succeeds, 49 get 409', async () => {
-    // Create slot with capacity 1
     const startsAt = new Date(Date.now() + 86400000).toISOString();
     const endsAt = new Date(Date.now() + 90000000).toISOString();
 
@@ -104,7 +100,6 @@ describe('Booking Engine Concurrency Tests', () => {
     expect(conflicts.length).toBe(49);
     expect(others.length).toBe(0);
 
-    // Verify DB count
     const dbCount = await query(
       `SELECT COUNT(*)::int as count FROM bookings WHERE slot_id = $1 AND status = 'pending'`,
       [slotId]
@@ -113,7 +108,6 @@ describe('Booking Engine Concurrency Tests', () => {
   });
 
   it('Capacity = 5: 50 concurrent booking requests -> exactly 5 succeed, 45 get 409', async () => {
-    // Create slot with capacity 5
     const startsAt = new Date(Date.now() + 172800000).toISOString();
     const endsAt = new Date(Date.now() + 176400000).toISOString();
 
@@ -160,7 +154,6 @@ describe('Booking Engine Concurrency Tests', () => {
     expect(conflicts.length).toBe(45);
     expect(others.length).toBe(0);
 
-    // Verify DB count
     const dbCount = await query(
       `SELECT COUNT(*)::int as count FROM bookings WHERE slot_id = $1 AND status = 'pending'`,
       [slotId]

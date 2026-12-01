@@ -7,11 +7,10 @@ export interface AppError extends Error {
 
 export function errorHandler(
   err: any,
-  req: Request,
+  _req: Request,
   res: Response,
-  next: NextFunction
+  _next: NextFunction
 ) {
-  // Handle Zod validation errors
   if (err instanceof ZodError) {
     const formatted = err.errors.map((e) => ({
       field: e.path.join('.'),
@@ -24,7 +23,6 @@ export function errorHandler(
     });
   }
 
-  // Handle Postgres unique constraint violations
   if (err.code === '23505') {
     return res.status(409).json({
       error: 'Conflict',
@@ -32,7 +30,6 @@ export function errorHandler(
     });
   }
 
-  // Handle Postgres check constraint violations
   if (err.code === '23514') {
     return res.status(400).json({
       error: 'Constraint Violation',

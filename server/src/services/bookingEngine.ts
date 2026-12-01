@@ -2,7 +2,7 @@ import { PoolClient } from 'pg';
 import { query, pool, withTransaction } from '../db/index.js';
 import { Booking, BookingStatus, Slot, UserRole } from '../types/index.js';
 
-// Explicit allowed status transitions table
+// Allowed booking state changes.
 export const ALLOWED_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
   pending: ['confirmed', 'cancelled', 'expired'],
   confirmed: ['cancelled', 'completed'],
@@ -25,7 +25,7 @@ export function validateTransition(currentStatus: BookingStatus, nextStatus: Boo
 export interface SlotSearchParams {
   category?: string;
   city?: string;
-  date?: string; // YYYY-MM-DD
+  date?: string;
   search?: string;
   page?: number;
   limit?: number;
@@ -51,7 +51,6 @@ export async function searchOpenSlots(params: SlotSearchParams) {
   }
 
   if (params.date) {
-    // Filter by calendar day in IST (Asia/Kolkata)
     conditions.push(`DATE(s.starts_at AT TIME ZONE 'Asia/Kolkata') = $${paramIdx++}::date`);
     values.push(params.date);
   }
@@ -64,7 +63,6 @@ export async function searchOpenSlots(params: SlotSearchParams) {
 
   const whereClause = conditions.join(' AND ');
 
-  // Total count
   const countSql = `
     SELECT COUNT(DISTINCT s.id)::int as total
     FROM slots s
@@ -74,7 +72,6 @@ export async function searchOpenSlots(params: SlotSearchParams) {
   const countRes = await query<{ total: number }>(countSql, values);
   const total = countRes.rows[0]?.total || 0;
 
-  // Slots query with remaining spots calculation
   const slotsSql = `
     SELECT 
       s.id, s.provider_id, s.title, s.starts_at, s.ends_at, s.capacity, s.price_note, s.status, s.created_at,
@@ -132,17 +129,9 @@ export async function getSlotById(slotId: string) {
   };
 }
 
-/**
- * 1. Create booking (POST /api/bookings):
- * Inside ONE transaction: SELECT the slot row with FOR UPDATE, check slot is open and
- * in the future, count active bookings for the slot (confirmed, plus pending whose
- * hold_expires_at is in the future), reject with 409 if count >= capacity, reject if the
- * customer already has an active booking for that slot, otherwise insert a 'pending'
- * booking with hold_expires_at = now() + 10 minutes. Commit.
- */
 export async function createBooking(customerId: string, slotId: string): Promise<Booking> {
   return withTransaction(async (client: PoolClient) => {
-    // 1. SELECT slot FOR UPDATE to serialize concurrent booking attempts
+    // The slot lock serializes booking attempts for its remaining capacity.
     const slotRes = await client.query<Slot>(
       'SELECT id, provider_id, title, starts_at, ends_at, capacity, status FROM slots WHERE id = $1 FOR UPDATE',
       [slotId]
@@ -156,7 +145,6 @@ export async function createBooking(customerId: string, slotId: string): Promise
 
     const slot = slotRes.rows[0];
 
-    // Reclaim this customer's elapsed hold before active/unique checks run.
     await client.query(
       `UPDATE bookings
        SET status = 'expired', updated_at = NOW()
@@ -165,21 +153,18 @@ export async function createBooking(customerId: string, slotId: string): Promise
       [slotId, customerId]
     );
 
-    // 2. Check if slot is open
     if (slot.status !== 'open') {
       const error: any = new Error('This slot has been cancelled and is no longer available');
       error.statusCode = 409;
       throw error;
     }
 
-    // 3. Check if slot is in the future
     if (new Date(slot.starts_at) <= new Date()) {
       const error: any = new Error('Cannot book a slot that has already started or is in the past');
       error.statusCode = 400;
       throw error;
     }
 
-    // 4. Check if customer already has an active booking for this slot
     const existingActiveRes = await client.query(
       `SELECT id, status, hold_expires_at 
        FROM bookings 
@@ -194,9 +179,7 @@ export async function createBooking(customerId: string, slotId: string): Promise
       throw error;
     }
 
-    // 5. Count active bookings for this slot
-    // Treating elapsed holds as non-blocking inside capacity count ensures correctness
-    // independent of background cleaner job timing.
+    // Only confirmed bookings and unexpired holds use capacity.
     const activeCountRes = await client.query<{ count: string }>(
       `SELECT COUNT(*)::text as count 
        FROM bookings 
@@ -207,14 +190,13 @@ export async function createBooking(customerId: string, slotId: string): Promise
 
     const activeCount = parseInt(activeCountRes.rows[0].count, 10);
 
-    // 6. Reject if slot capacity is saturated
     if (activeCount >= slot.capacity) {
       const error: any = new Error('This slot was just taken. No remaining spots.');
       error.statusCode = 409;
       throw error;
     }
 
-    // 7. Insert pending booking with hold_expires_at = NOW() + 10 minutes
+    // Each pending booking gets a ten-minute hold.
     const insertRes = await client.query<Booking>(
       `INSERT INTO bookings (slot_id, customer_id, status, hold_expires_at, created_at, updated_at)
        VALUES ($1, $2, 'pending', NOW() + INTERVAL '10 minutes', NOW(), NOW())
@@ -228,14 +210,9 @@ export async function createBooking(customerId: string, slotId: string): Promise
   });
 }
 
-/**
- * 2. Confirm (POST /api/bookings/:id/confirm):
- * In a transaction, lock the booking row, ensure it is pending and the hold
- * has not expired, set to confirmed, clear the hold.
- */
 export async function confirmBooking(customerId: string, bookingId: string): Promise<Booking> {
   return withTransaction(async (client: PoolClient) => {
-    // Lock booking row FOR UPDATE
+    // Lock the booking row before checking or changing its state.
     const bookingRes = await client.query<Booking>(
       'SELECT * FROM bookings WHERE id = $1 FOR UPDATE',
       [bookingId]
@@ -249,23 +226,20 @@ export async function confirmBooking(customerId: string, bookingId: string): Pro
 
     const booking = bookingRes.rows[0];
 
-    // Ownership check
     if (booking.customer_id !== customerId) {
       const error: any = new Error('You do not have permission to confirm this booking');
       error.statusCode = 403;
       throw error;
     }
 
-    // Ensure status is pending
     if (booking.status !== 'pending') {
       const error: any = new Error(`Booking is not in pending status (current status: ${booking.status})`);
       error.statusCode = 400;
       throw error;
     }
 
-    // Ensure hold has not expired
+    // Confirmation is allowed only while the hold is valid.
     if (!booking.hold_expires_at || new Date(booking.hold_expires_at) <= new Date()) {
-      // Mark as expired immediately
       await client.query("UPDATE bookings SET status = 'expired', updated_at = NOW() WHERE id = $1", [
         bookingId,
       ]);
@@ -274,10 +248,8 @@ export async function confirmBooking(customerId: string, bookingId: string): Pro
       throw error;
     }
 
-    // Validate state transition table
     validateTransition(booking.status, 'confirmed');
 
-    // Confirm booking and clear hold
     const updatedRes = await client.query<Booking>(
       `UPDATE bookings
        SET status = 'confirmed', hold_expires_at = NULL, updated_at = NOW()
@@ -290,18 +262,13 @@ export async function confirmBooking(customerId: string, bookingId: string): Pro
   });
 }
 
-/**
- * 3. Cancel:
- * Allowed for the owning customer (or the provider) on pending/confirmed bookings.
- * This frees the spot.
- */
 export async function cancelBooking(
   userId: string,
   userRole: UserRole,
   bookingId: string
 ): Promise<Booking> {
   return withTransaction(async (client: PoolClient) => {
-    // Lock only the booking row; permission checks use separate owner lookups below.
+    // Lock the booking row before checking or changing its state.
     const bookingRes = await client.query(
       `SELECT b.*
        FROM bookings b
@@ -329,7 +296,6 @@ export async function cancelBooking(
       isOwnerProvider = !!ownerRes.rowCount && ownerRes.rowCount > 0 && ownerRes.rows[0].user_id === userId;
     }
 
-    // Permission check: customer owning the booking, provider owning the slot, or admin
     const isOwnerCustomer = userRole === 'customer' && booking.customer_id === userId;
     const isAdmin = userRole === 'admin';
 
@@ -361,19 +327,13 @@ export async function cancelBooking(
   });
 }
 
-/**
- * 4. Reschedule:
- * In ONE transaction, lock both slots in a consistent order (ascending slot id,
- * to avoid deadlocks), check capacity on the target slot, move the booking.
- * Either the whole move succeeds or nothing changes.
- */
 export async function rescheduleBooking(
   customerId: string,
   bookingId: string,
   newSlotId: string
 ): Promise<{ booking: Booking; newSlot: Slot }> {
   return withTransaction(async (client: PoolClient) => {
-    // 1. Lock the booking row FOR UPDATE
+    // Lock the booking before checking its current state.
     const bookingRes = await client.query<Booking>(
       'SELECT * FROM bookings WHERE id = $1 FOR UPDATE',
       [bookingId]
@@ -420,7 +380,7 @@ export async function rescheduleBooking(
       throw error;
     }
 
-    // 2. Lock BOTH slots in consistent ascending order by ID to avoid deadlocks
+    // Lock both slots in ascending ID order to prevent deadlocks.
     const orderedIds = [oldSlotId, newSlotId].sort((a, b) => a.localeCompare(b));
     const lockedSlotsRes = await client.query<Slot>(
       'SELECT id, provider_id, title, starts_at, ends_at, capacity, status FROM slots WHERE id IN ($1, $2) ORDER BY id ASC FOR UPDATE',
@@ -434,7 +394,6 @@ export async function rescheduleBooking(
       throw error;
     }
 
-    // Check target slot is open and future
     if (targetSlot.status !== 'open') {
       const error: any = new Error('The target slot is no longer open');
       error.statusCode = 409;
@@ -455,7 +414,6 @@ export async function rescheduleBooking(
       [newSlotId, customerId]
     );
 
-    // Check customer does not already have another active booking on target slot
     const existingOnTarget = await client.query(
       `SELECT id FROM bookings 
        WHERE slot_id = $1 AND customer_id = $2 
@@ -470,7 +428,7 @@ export async function rescheduleBooking(
       throw error;
     }
 
-    // Check capacity on target slot
+    // Only confirmed bookings and unexpired holds use capacity.
     const targetActiveCountRes = await client.query<{ count: string }>(
       `SELECT COUNT(*)::text as count 
        FROM bookings 
@@ -486,7 +444,6 @@ export async function rescheduleBooking(
       throw error;
     }
 
-    // Move booking: update slot_id and reset hold if pending
     let updatedBookingRes;
     if (booking.status === 'pending') {
       updatedBookingRes = await client.query<Booking>(
@@ -513,9 +470,6 @@ export async function rescheduleBooking(
   });
 }
 
-/**
- * Customer: My Bookings
- */
 export async function getCustomerBookings(customerId: string) {
   const sql = `
     SELECT 
@@ -537,16 +491,11 @@ export async function getCustomerBookings(customerId: string) {
   return res.rows;
 }
 
-/**
- * 5. Background Expiry Job:
- * - Sweeps pending bookings whose hold has elapsed -> marks 'expired'
- * - Sweeps confirmed bookings whose slot end time has passed -> marks 'completed'
- */
 export async function runExpirySweep(customPool = pool): Promise<{
   expiredCount: number;
   completedCount: number;
 }> {
-  // 1. Expire elapsed pending holds
+  // Expire elapsed holds before another customer can reuse the capacity.
   const expireRes = await customPool.query(
     `UPDATE bookings
      SET status = 'expired', updated_at = NOW()
@@ -554,7 +503,6 @@ export async function runExpirySweep(customPool = pool): Promise<{
      RETURNING id`
   );
 
-  // 2. Mark confirmed bookings as completed when slot has ended
   const completeRes = await customPool.query(
     `UPDATE bookings b
      SET status = 'completed', updated_at = NOW()

@@ -12,7 +12,6 @@ import {
   Clock,
   MapPin,
   Search,
-  Filter,
   CheckCircle,
   AlertCircle,
   X,
@@ -59,7 +58,6 @@ export const BrowseSlotsPage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [selectedSlot, setSelectedSlot] = useState<SlotItem | null>(null);
 
-  // Booking modal state
   const [activeSlot, setActiveSlot] = useState<SlotItem | null>(null);
   const [isBooking, setIsBooking] = useState(false);
   const [pendingBooking, setPendingBooking] = useState<any | null>(null);
@@ -67,7 +65,6 @@ export const BrowseSlotsPage: React.FC = () => {
   const [isConfirming, setIsConfirming] = useState(false);
   const [slotConflictMessage, setSlotConflictMessage] = useState('');
 
-  // Fetch slots with TanStack Query
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['slots', selectedCategory, selectedCity, selectedDate, searchQuery, page],
     queryFn: async () => {
@@ -103,7 +100,6 @@ export const BrowseSlotsPage: React.FC = () => {
     return { date, key, count };
   });
 
-  // Group slots by Day in local timezone
   const groupedSlots = slots.reduce((acc, slot) => {
     const dateObj = new Date(slot.starts_at);
     const dayKey = dateObj.toLocaleDateString('en-IN', {
@@ -117,7 +113,6 @@ export const BrowseSlotsPage: React.FC = () => {
     return acc;
   }, {} as Record<string, SlotItem[]>);
 
-  // Handle Create Booking (Hold)
   const handleStartBooking = async (slot: SlotItem) => {
     if (!user) {
       showToast('Please sign in or create an account to book a slot', 'info');
@@ -157,7 +152,6 @@ export const BrowseSlotsPage: React.FC = () => {
     }
   };
 
-  // Handle Confirm Booking
   const handleConfirmBooking = async () => {
     if (!pendingBooking) return;
     setIsConfirming(true);
@@ -177,7 +171,6 @@ export const BrowseSlotsPage: React.FC = () => {
     }
   };
 
-  // Format time range
   const formatTimeRange = (startStr: string, endStr: string) => {
     const s = new Date(startStr);
     const e = new Date(endStr);
@@ -194,7 +187,6 @@ export const BrowseSlotsPage: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-7">
-      {/* Page Title & Search Filter Bar */}
       <div className="space-y-6">
         <div>
           <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-700 dark:text-brand-400">Find a time</span>
@@ -231,10 +223,8 @@ export const BrowseSlotsPage: React.FC = () => {
           </div>
         </section>
 
-        {/* Filter Controls Bar */}
         <div className="p-4 md:p-5 rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-            {/* Search query input */}
             <div className="relative md:col-span-2">
               <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-3" />
               <input
@@ -249,7 +239,6 @@ export const BrowseSlotsPage: React.FC = () => {
               />
             </div>
 
-            {/* City dropdown */}
             <div>
               <select
                 value={selectedCity}
@@ -267,7 +256,6 @@ export const BrowseSlotsPage: React.FC = () => {
               </select>
             </div>
 
-            {/* Date Picker */}
             <div>
               <input
                 type="date"
@@ -281,7 +269,6 @@ export const BrowseSlotsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Active Filter Chips */}
           {(selectedCategory !== 'All' || selectedCity !== 'All Cities' || selectedDate || searchQuery) && (
             <div className="flex flex-wrap items-center gap-2">
               {selectedCategory !== 'All' && <button onClick={() => setSelectedCategory('All')} className="px-2.5 py-1 rounded-full border border-brand-200 dark:border-brand-800 text-xs text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/40">Category: {selectedCategory} ×</button>}
@@ -291,7 +278,6 @@ export const BrowseSlotsPage: React.FC = () => {
             </div>
           )}
 
-          {/* Category Pills */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
             {CATEGORIES.map((cat) => (
               <button
@@ -327,7 +313,6 @@ export const BrowseSlotsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Loading Skeleton */}
       {isLoading && (
         <div className="space-y-6">
           {[1, 2].map((i) => (
@@ -346,7 +331,6 @@ export const BrowseSlotsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Error state */}
       {isError && (
         <div className="p-8 text-center rounded-2xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 space-y-3">
           <AlertCircle className="w-8 h-8 text-red-500 mx-auto" />
@@ -363,7 +347,6 @@ export const BrowseSlotsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Empty State */}
       {!isLoading && !isError && slots.length === 0 && (
         <div className="p-16 text-center rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 space-y-4">
           <Calendar className="w-10 h-10 text-stone-400 mx-auto" />
@@ -382,13 +365,11 @@ export const BrowseSlotsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Day-Grouped Schedule Layout */}
       {!isLoading && !isError && slots.length > 0 && (
         <div className="grid lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start pb-64 lg:pb-0">
         <div className="space-y-10">
           {Object.entries(groupedSlots).map(([dayLabel, daySlots]) => (
             <div key={dayLabel} className="space-y-4">
-              {/* Day Header */}
               <div className="flex items-center gap-3">
                 <span className="w-2.5 h-2.5 rounded-full bg-brand-600" />
                 <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100 tracking-tight">
@@ -399,7 +380,6 @@ export const BrowseSlotsPage: React.FC = () => {
                 </span>
               </div>
 
-              {/* Day Slots Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4">
                 {daySlots.map((slot) => {
                   const isFull = slot.remaining_spots <= 0;
@@ -409,7 +389,6 @@ export const BrowseSlotsPage: React.FC = () => {
                       className={`p-5 rounded-3xl bg-surface-100 dark:bg-surface-900 border flex flex-col justify-between space-y-4 transition-all ${summarySlot?.id === slot.id ? 'border-brand-300 dark:border-brand-500' : 'border-surface-200 dark:border-surface-800'} hover:border-brand-300 dark:hover:border-brand-500 ${isFull ? 'opacity-65' : ''}`}
                     >
                       <div className="space-y-2">
-                        {/* Time & Category Badge */}
                         <div className="flex items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-200 dark:bg-surface-800 text-xs font-bold text-stone-800 dark:text-stone-200 tabular-nums">
                             <Clock className="w-3.5 h-3.5 text-stone-500" />
@@ -420,12 +399,10 @@ export const BrowseSlotsPage: React.FC = () => {
                           </span>
                         </div>
 
-                        {/* Slot Title */}
                         <button type="button" aria-pressed={summarySlot?.id === slot.id} onClick={() => setSelectedSlot(slot)} className="min-h-8 text-left font-bold text-base text-stone-900 dark:text-stone-100 leading-snug focus-visible:outline-offset-2">
                           {slot.title}
                         </button>
 
-                        {/* Provider & City */}
                         <div className="flex items-center gap-1.5 text-xs text-stone-600 dark:text-stone-400">
                           <span className="font-medium text-stone-900 dark:text-stone-200">
                             {slot.business_name}
@@ -437,7 +414,6 @@ export const BrowseSlotsPage: React.FC = () => {
                           </span>
                         </div>
 
-                        {/* Price Note if available */}
                         {slot.price_note && (
                           <p className="text-xs text-stone-500 dark:text-stone-400 italic">
                             {slot.price_note}
@@ -445,7 +421,6 @@ export const BrowseSlotsPage: React.FC = () => {
                         )}
                       </div>
 
-                      {/* Capacity Bar & Action Button */}
                       <div className="space-y-3 pt-2 border-t border-surface-200/80 dark:border-surface-800/80">
                         <CapacityBar
                           capacity={slot.capacity}
@@ -518,7 +493,6 @@ export const BrowseSlotsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Pagination Controls */}
       {data?.pagination && data.pagination.totalPages > 1 && (
         <div className="flex items-center justify-center gap-2 pt-6">
           <button
@@ -541,7 +515,6 @@ export const BrowseSlotsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Booking Confirmation Modal with Live 10-Min Hold Countdown */}
       {isBooking && activeSlot && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
           <div className="w-full max-w-md bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-3xl p-6 shadow-2xl space-y-6">
@@ -590,7 +563,6 @@ export const BrowseSlotsPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Hold Timer Banner */}
             {pendingBooking && (
               <div className="flex items-center justify-between p-3.5 rounded-xl bg-brand-50/80 dark:bg-brand-950/40 border border-brand-200 dark:border-brand-800/60">
                 <HoldCountdown

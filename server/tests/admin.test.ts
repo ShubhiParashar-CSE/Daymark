@@ -12,7 +12,6 @@ describe('Admin Endpoints & Role Guarding', () => {
   beforeAll(async () => {
     await runMigrations();
 
-    // Create an admin
     const aRes = await request(app)
       .post('/api/auth/signup')
       .send({
@@ -21,17 +20,14 @@ describe('Admin Endpoints & Role Guarding', () => {
         password: 'password123',
         role: 'customer',
       });
-    // Manually promote to admin in DB for testing
     const adminId = aRes.body.user.id;
     await query("UPDATE users SET role = 'admin' WHERE id = $1", [adminId]);
 
-    // Log in as admin
     const loginRes = await request(app)
       .post('/api/auth/login')
       .send({ email: aRes.body.user.email, password: 'password123' });
     adminCookie = loginRes.headers['set-cookie'];
 
-    // Create a normal customer
     const cRes = await request(app)
       .post('/api/auth/signup')
       .send({
@@ -67,7 +63,6 @@ describe('Admin Endpoints & Role Guarding', () => {
   });
 
   it('allows admin to deactivate and reactivate a user', async () => {
-    // Deactivate
     const deactRes = await request(app)
       .patch(`/api/admin/users/${testUserId}/toggle-active`)
       .set('Cookie', adminCookie);
@@ -75,17 +70,14 @@ describe('Admin Endpoints & Role Guarding', () => {
     expect(deactRes.status).toBe(200);
     expect(deactRes.body.user.is_active).toBe(false);
 
-    // Deactivated user cannot log in
     const loginBlocked = await request(app)
       .post('/api/auth/login')
       .send({ email: `target_${Date.now()}@test.com`, password: 'password123' });
-    // Or if logged in, authenticated actions fail
     const authedAction = await request(app)
       .get('/api/bookings/my')
       .set('Cookie', customerCookie);
     expect(authedAction.status).toBe(401);
 
-    // Reactivate
     const reactRes = await request(app)
       .patch(`/api/admin/users/${testUserId}/toggle-active`)
       .set('Cookie', adminCookie);

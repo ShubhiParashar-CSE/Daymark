@@ -3,10 +3,9 @@ import { verifyToken } from '../services/auth.js';
 import { query } from '../db/index.js';
 import { UserRole } from '../types/index.js';
 
-export async function authenticateToken(req: Request, res: Response, next: NextFunction) {
+export async function authenticateToken(req: Request, _res: Response, next: NextFunction) {
   let token: string | undefined;
 
-  // Check httpOnly cookie first, then Authorization header
   if (req.cookies && req.cookies.daymark_token) {
     token = req.cookies.daymark_token;
   } else if (req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
@@ -20,7 +19,6 @@ export async function authenticateToken(req: Request, res: Response, next: NextF
   try {
     const payload = verifyToken(token);
 
-    // Verify user is active in DB
     const userRes = await query('SELECT id, role, is_active FROM users WHERE id = $1', [payload.userId]);
     if (userRes.rowCount === 0 || !userRes.rows[0].is_active) {
       return next();
@@ -29,7 +27,6 @@ export async function authenticateToken(req: Request, res: Response, next: NextF
     req.user = payload;
     next();
   } catch (err) {
-    // Invalid or expired token
     next();
   }
 }

@@ -53,7 +53,6 @@ export async function getProviderByUserId(userId: string): Promise<Provider> {
 }
 
 export async function getProviderDashboard(providerId: string) {
-  // Counts
   const upcomingSlotsRes = await query<{ count: string }>(
     `SELECT COUNT(*) as count 
      FROM slots 
@@ -61,7 +60,6 @@ export async function getProviderDashboard(providerId: string) {
     [providerId]
   );
 
-  // Today's bookings (bookings on slots that occur today)
   const todayBookingsRes = await query<{ count: string }>(
     `SELECT COUNT(b.id) as count
      FROM bookings b
@@ -73,7 +71,6 @@ export async function getProviderDashboard(providerId: string) {
     [providerId]
   );
 
-  // Total active bookings count across all future slots
   const totalActiveBookingsRes = await query<{ count: string }>(
     `SELECT COUNT(b.id) as count
      FROM bookings b
@@ -83,7 +80,6 @@ export async function getProviderDashboard(providerId: string) {
     [providerId]
   );
 
-  // Recent / upcoming slots with summary
   const upcomingSlots = await query(
     `SELECT 
        s.id, s.title, s.starts_at, s.ends_at, s.capacity, s.price_note, s.status, s.created_at,
@@ -161,7 +157,7 @@ export async function updateSlot(
     if (input.starts_at && new Date(input.starts_at) <= new Date()) {
       const error: any = new Error('Slot start time must be in the future'); error.statusCode = 400; throw error;
     }
-    // Lock slot row FOR UPDATE to prevent race conditions during capacity check
+    // Lock the slot before checking whether its capacity can shrink.
     const slotRes = await client.query<Slot>(
       'SELECT * FROM slots WHERE id = $1 AND provider_id = $2 FOR UPDATE',
       [slotId, providerId]
@@ -175,7 +171,6 @@ export async function updateSlot(
 
     const currentSlot = slotRes.rows[0];
 
-    // Check active bookings count if capacity is being altered
     if (input.capacity !== undefined && input.capacity < currentSlot.capacity) {
       const activeRes = await client.query<{ count: string }>(
         `SELECT COUNT(*)::text as count 
@@ -215,7 +210,6 @@ export async function updateSlot(
       [title, starts_at, ends_at, capacity, price_note, status, slotId]
     );
 
-    // If cancelled, cancel all active bookings
     if (status === 'cancelled' && currentSlot.status !== 'cancelled') {
       await client.query(
         `UPDATE bookings
@@ -242,7 +236,6 @@ export async function cancelSlot(providerId: string, slotId: string) {
       throw error;
     }
 
-    // Cancel slot
     const updateRes = await client.query<Slot>(
       `UPDATE slots
        SET status = 'cancelled'
@@ -251,7 +244,6 @@ export async function cancelSlot(providerId: string, slotId: string) {
       [slotId]
     );
 
-    // Cancelling a slot cancels its active bookings
     const bookingsRes = await client.query(
       `UPDATE bookings
        SET status = 'cancelled', updated_at = NOW()
@@ -268,7 +260,6 @@ export async function cancelSlot(providerId: string, slotId: string) {
 }
 
 export async function getSlotBookings(providerId: string, slotId: string) {
-  // Check ownership
   const slotRes = await query('SELECT id FROM slots WHERE id = $1 AND provider_id = $2', [
     slotId,
     providerId,
@@ -295,7 +286,7 @@ export async function getSlotBookings(providerId: string, slotId: string) {
 
 export async function markBookingCompleted(providerId: string, bookingId: string) {
   return withTransaction(async (client) => {
-    // Lock booking row FOR UPDATE
+    // Lock the booking before changing its state.
     const bookingRes = await client.query<Booking>(
       `SELECT b.*, s.provider_id
        FROM bookings b

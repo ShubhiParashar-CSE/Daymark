@@ -8,12 +8,8 @@ import {
   Calendar,
   Clock,
   MapPin,
-  CheckCircle2,
-  AlertCircle,
-  XCircle,
   RefreshCw,
   X,
-  ArrowRight,
 } from 'lucide-react';
 
 interface CustomerBooking {
@@ -44,14 +40,12 @@ export const CustomerBookingsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'active' | 'completed' | 'cancelled' | 'all'>('active');
   const [expiredBookingIds, setExpiredBookingIds] = useState<Set<string>>(() => new Set());
 
-  // Reschedule state
   const [rescheduleBooking, setRescheduleBooking] = useState<CustomerBooking | null>(null);
   const [availableSlots, setAvailableSlots] = useState<any[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [selectedNewSlotId, setSelectedNewSlotId] = useState<string>('');
   const [isRescheduling, setIsRescheduling] = useState(false);
 
-  // Fetch my bookings
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['my-bookings'],
     queryFn: async () => {
@@ -63,7 +57,6 @@ export const CustomerBookingsPage: React.FC = () => {
 
   const bookings = data || [];
 
-  // Filter based on tab
   const filteredBookings = bookings.filter((b) => {
     if (activeTab === 'active') return b.status === 'confirmed' || b.status === 'pending';
     if (activeTab === 'completed') return b.status === 'completed';
@@ -71,7 +64,6 @@ export const CustomerBookingsPage: React.FC = () => {
     return true;
   });
 
-  // Confirm pending hold
   const handleConfirmPending = async (bookingId: string) => {
     try {
       await apiRequest(`/bookings/${bookingId}/confirm`, { method: 'POST' });
@@ -84,7 +76,6 @@ export const CustomerBookingsPage: React.FC = () => {
     }
   };
 
-  // Cancel booking
   const handleCancelBooking = async (bookingId: string) => {
     if (!window.confirm('Are you sure you want to cancel this booking? The spot will be freed immediately.')) {
       return;
@@ -100,14 +91,12 @@ export const CustomerBookingsPage: React.FC = () => {
     }
   };
 
-  // Open reschedule modal
   const handleOpenReschedule = async (booking: CustomerBooking) => {
     setRescheduleBooking(booking);
     setSelectedNewSlotId('');
     setLoadingSlots(true);
     try {
       const res = await apiRequest<{ slots: any[] }>('/slots?limit=30');
-      // Filter out current slot and slots with no remaining spots
       const eligible = res.slots.filter(
         (s) => s.id !== booking.slot_id && s.remaining_spots > 0
       );
@@ -119,7 +108,6 @@ export const CustomerBookingsPage: React.FC = () => {
     }
   };
 
-  // Submit reschedule
   const handleSubmitReschedule = async () => {
     if (!rescheduleBooking || !selectedNewSlotId) return;
     setIsRescheduling(true);
@@ -164,7 +152,6 @@ export const CustomerBookingsPage: React.FC = () => {
         </p>
       </div>
 
-      {/* Tabs */}
       <div className="flex w-fit items-center gap-1 rounded-full bg-surface-200 dark:bg-surface-900 p-1">
         {(['active', 'completed', 'cancelled', 'all'] as const).map((tab) => (
           <button
@@ -181,7 +168,6 @@ export const CustomerBookingsPage: React.FC = () => {
         ))}
       </div>
 
-      {/* Loading */}
       {isLoading && (
         <div className="space-y-4">
           {[1, 2, 3].map((i) => (
@@ -193,7 +179,6 @@ export const CustomerBookingsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Empty State */}
       {!isLoading && filteredBookings.length === 0 && (
         <div className="p-16 text-center rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 space-y-3">
           <Calendar className="w-10 h-10 text-stone-400 mx-auto" />
@@ -204,7 +189,6 @@ export const CustomerBookingsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Booking List */}
       {!isLoading && filteredBookings.length > 0 && (
         <div className="space-y-4">
           {filteredBookings.map((b) => {
@@ -220,7 +204,6 @@ export const CustomerBookingsPage: React.FC = () => {
               >
                 <div className="space-y-2">
                   <div className="flex items-center gap-2.5">
-                    {/* Status Badge */}
                     <span
                       className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border uppercase tracking-wider ${
                         b.status === 'confirmed'
@@ -235,7 +218,6 @@ export const CustomerBookingsPage: React.FC = () => {
                       {b.status}
                     </span>
 
-                    {/* Category */}
                     <span className="text-xs font-medium text-stone-500 dark:text-stone-400">
                       {b.category}
                     </span>
@@ -261,7 +243,6 @@ export const CustomerBookingsPage: React.FC = () => {
                     </span>
                   </div>
 
-                  {/* Hold Timer banner for pending */}
                   {isPending && b.hold_seconds_remaining !== null && (
                     <div className="pt-1">
                       <HoldCountdown
@@ -273,7 +254,6 @@ export const CustomerBookingsPage: React.FC = () => {
                   )}
                 </div>
 
-                {/* Actions */}
                 <div className="flex flex-wrap items-center gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-surface-200 dark:border-surface-800">
                   {isPending && !isHoldExpired && (
                     <button
@@ -318,7 +298,6 @@ export const CustomerBookingsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Reschedule Modal */}
       {rescheduleBooking && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
           <div className="w-full max-w-lg bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-3xl p-6 shadow-[var(--shadow-soft)] space-y-6">
@@ -349,7 +328,6 @@ export const CustomerBookingsPage: React.FC = () => {
               </p>
             </div>
 
-            {/* Select alternative slot */}
             <div className="space-y-3">
               <label className="text-xs font-bold text-stone-700 dark:text-stone-300">
                 Choose an alternative open slot:

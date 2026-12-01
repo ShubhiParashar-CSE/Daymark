@@ -9,7 +9,6 @@ const __dirname = path.dirname(__filename);
 export async function runMigrations() {
   console.log('🔄 Running database migrations...');
 
-  // Ensure migrations tracking table exists
   await query(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
       name VARCHAR(255) PRIMARY KEY,
@@ -17,7 +16,6 @@ export async function runMigrations() {
     );
   `);
 
-  // Locate migrations directory
   const migrationsDir = path.resolve(__dirname, '../../migrations');
   if (!fs.existsSync(migrationsDir)) {
     console.warn(`Migrations directory not found at ${migrationsDir}`);
@@ -58,7 +56,6 @@ export async function runMigrations() {
   console.log('✨ All migrations are up to date.');
 }
 
-// Allow direct CLI execution
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   runMigrations()
     .then(() => process.exit(0))

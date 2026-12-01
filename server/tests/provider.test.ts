@@ -14,7 +14,6 @@ describe('Provider Slots & Management API', () => {
   beforeAll(async () => {
     await runMigrations();
 
-    // Create provider 1
     const pRes = await request(app)
       .post('/api/auth/signup')
       .send({
@@ -29,7 +28,6 @@ describe('Provider Slots & Management API', () => {
       });
     providerCookie = pRes.headers['set-cookie'];
 
-    // Create provider 2
     const p2Res = await request(app)
       .post('/api/auth/signup')
       .send({
@@ -44,7 +42,6 @@ describe('Provider Slots & Management API', () => {
       });
     anotherProviderCookie = p2Res.headers['set-cookie'];
 
-    // Create customer
     const cRes = await request(app)
       .post('/api/auth/signup')
       .send({
@@ -201,7 +198,6 @@ describe('Provider Slots & Management API', () => {
   });
 
   it('rejects reducing capacity below active bookings count', async () => {
-    // Create a second customer
     const c2Res = await request(app)
       .post('/api/auth/signup')
       .send({
@@ -212,14 +208,12 @@ describe('Provider Slots & Management API', () => {
       });
     const secondCustId = c2Res.body.user.id;
 
-    // Insert 2 active bookings for this slot (one for customerId, one for secondCustId)
     await query(
       `INSERT INTO bookings (slot_id, customer_id, status)
        VALUES ($1, $2, 'confirmed'), ($1, $3, 'confirmed')`,
       [testSlotId, customerId, secondCustId]
     );
 
-    // Try reducing capacity to 1 when there are 2 active bookings
     const res = await request(app)
       .patch(`/api/provider/slots/${testSlotId}`)
       .set('Cookie', providerCookie)
@@ -259,7 +253,6 @@ describe('Provider Slots & Management API', () => {
   });
 
   it('cancelling a slot automatically cancels its active bookings', async () => {
-    // Create another slot
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 3);
     const ends = new Date(tomorrow);
@@ -277,14 +270,12 @@ describe('Provider Slots & Management API', () => {
 
     const cancelSlotId = slotRes.body.slot.id;
 
-    // Add active booking
     await query(
       `INSERT INTO bookings (slot_id, customer_id, status)
        VALUES ($1, $2, 'confirmed')`,
       [cancelSlotId, customerId]
     );
 
-    // Cancel slot
     const cancelRes = await request(app)
       .post(`/api/provider/slots/${cancelSlotId}/cancel`)
       .set('Cookie', providerCookie);
@@ -293,7 +284,6 @@ describe('Provider Slots & Management API', () => {
     expect(cancelRes.body.slot.status).toBe('cancelled');
     expect(cancelRes.body.cancelledBookingsCount).toBe(1);
 
-    // Verify booking in DB is now cancelled
     const bCheck = await query('SELECT status FROM bookings WHERE slot_id = $1', [cancelSlotId]);
     expect(bCheck.rows[0].status).toBe('cancelled');
   });

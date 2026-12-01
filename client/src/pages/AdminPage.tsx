@@ -10,25 +10,21 @@ export const AdminPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [pendingToggle, setPendingToggle] = useState<{ id: string; name: string; isActive: boolean } | null>(null);
 
-  // Fetch users
   const { data: usersData, refetch: refetchUsers } = useQuery({
     queryKey: ['admin-users'],
     queryFn: () => apiRequest<{ users: any[] }>('/admin/users'),
   });
 
-  // Fetch providers
   const { data: providersData } = useQuery({
     queryKey: ['admin-providers'],
     queryFn: () => apiRequest<{ providers: any[] }>('/admin/providers'),
   });
 
-  // Fetch bookings
   const { data: bookingsData } = useQuery({
     queryKey: ['admin-bookings'],
     queryFn: () => apiRequest<{ bookings: any[] }>('/admin/bookings'),
   });
 
-  // Toggle user active status
   const handleToggleUser = async (userId: string, currentActive: boolean) => {
     try {
       await apiRequest(`/admin/users/${userId}/toggle-active`, { method: 'PATCH' });
@@ -54,7 +50,6 @@ export const AdminPage: React.FC = () => {
         </p>
       </div>
 
-      {/* Tabs */}
       <div className="flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full bg-surface-200 dark:bg-surface-900 p-1">
         <button
           onClick={() => setActiveTab('users')}
@@ -98,7 +93,6 @@ export const AdminPage: React.FC = () => {
         <input aria-label={`Search ${activeTab}`} value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder={`Search ${activeTab}...`} className="w-full min-h-11 rounded-full border border-surface-200 bg-surface-100 pl-11 pr-4 text-sm dark:border-surface-800 dark:bg-surface-900" />
       </label>
 
-      {/* Tab: Users */}
       {activeTab === 'users' && (
         <div className="rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 overflow-hidden">
           <div className="overflow-x-auto">
@@ -162,7 +156,6 @@ export const AdminPage: React.FC = () => {
         </div>
       )}
 
-      {/* Tab: Providers */}
       {activeTab === 'providers' && (
         <div className="rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 overflow-hidden">
           <div className="overflow-x-auto">
@@ -205,7 +198,6 @@ export const AdminPage: React.FC = () => {
         </div>
       )}
 
-      {/* Tab: Bookings */}
       {activeTab === 'bookings' && (
         <div className="rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 overflow-hidden">
           <div className="overflow-x-auto">

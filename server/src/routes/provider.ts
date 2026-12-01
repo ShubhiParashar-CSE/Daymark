@@ -16,10 +16,8 @@ import {
 
 const router = Router();
 
-// Middleware: all provider routes require 'provider' role
 router.use(requireRole('provider'));
 
-// Helper to get current provider profile
 async function getProvider(req: Request) {
   return getProviderByUserId(req.user!.userId);
 }

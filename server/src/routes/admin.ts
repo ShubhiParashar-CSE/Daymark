@@ -5,11 +5,9 @@ import { query } from '../db/index.js';
 
 const router = Router();
 
-// All admin routes require 'admin' role
 router.use(requireRole('admin'));
 
-// List all users
-router.get('/users', async (req: Request, res: Response, next: NextFunction) => {
+router.get('/users', async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const usersRes = await query(
       `SELECT id, name, email, role, is_active, created_at 
@@ -22,7 +20,6 @@ router.get('/users', async (req: Request, res: Response, next: NextFunction) => 
   }
 });
 
-// Toggle user active status (deactivate/reactivate)
 router.patch('/users/:id/toggle-active', validateUuidParam('id'), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const targetUserId = req.params.id as string;
@@ -54,8 +51,7 @@ router.patch('/users/:id/toggle-active', validateUuidParam('id'), async (req: Re
   }
 });
 
-// List all providers with slot statistics
-router.get('/providers', async (req: Request, res: Response, next: NextFunction) => {
+router.get('/providers', async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const providersRes = await query(
       `SELECT 
@@ -76,8 +72,7 @@ router.get('/providers', async (req: Request, res: Response, next: NextFunction)
   }
 });
 
-// List all bookings
-router.get('/bookings', async (req: Request, res: Response, next: NextFunction) => {
+router.get('/bookings', async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const bookingsRes = await query(
       `SELECT 

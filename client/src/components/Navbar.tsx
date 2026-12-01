@@ -12,7 +12,6 @@ import {
   Sun,
   Menu,
   X,
-  User as UserIcon,
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
@@ -55,7 +54,6 @@ export const Navbar: React.FC = () => {
   return (
     <header className="sticky top-0 z-40 w-full bg-surface-50/95 dark:bg-surface-950/95 border-b border-surface-200 dark:border-surface-800 transition-colors">
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
-        {/* Brand */}
         <Link to="/" className="flex items-center gap-2.5 group">
           <div className="flex flex-col">
             <span className="font-display text-[30px] leading-none text-stone-900 dark:text-stone-100 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
@@ -67,7 +65,6 @@ export const Navbar: React.FC = () => {
           </div>
         </Link>
 
-        {/* Navigation links */}
         <nav className={`${mobileMenuOpen ? 'flex' : 'hidden'} absolute left-4 right-4 top-[64px] z-50 flex-col gap-1 rounded-2xl border border-surface-200 bg-surface-100 p-2 text-sm font-medium shadow-[var(--shadow-soft)] dark:border-surface-800 dark:bg-surface-900 md:static md:flex md:flex-row md:items-center md:gap-1 md:border-0 md:bg-transparent md:p-0 md:shadow-none md:dark:bg-transparent`}>
           <Link
             to="/slots"
@@ -124,7 +121,6 @@ export const Navbar: React.FC = () => {
           )}
         </nav>
 
-        {/* Right action group */}
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -135,7 +131,6 @@ export const Navbar: React.FC = () => {
           >
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
-          {/* Theme switcher */}
           <button
             onClick={() => setIsDark(!isDark)}
                 className="w-11 h-11 rounded-full text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 hover:bg-surface-200 dark:hover:bg-surface-800 transition-colors"

@@ -20,7 +20,6 @@ const RescheduleBookingSchema = z.object({
   new_slot_id: z.string().uuid('Invalid slot ID format'),
 });
 
-// Create booking hold (Customer only)
 router.post('/', requireRole('customer'), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { slot_id } = CreateBookingSchema.parse(req.body);
@@ -34,7 +33,6 @@ router.post('/', requireRole('customer'), async (req: Request, res: Response, ne
   }
 });
 
-// Confirm pending hold (Customer only)
 router.post('/:id/confirm', validateUuidParam('id'), requireRole('customer'), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const booking = await confirmBooking(req.user!.userId, req.params.id as string);
@@ -47,7 +45,6 @@ router.post('/:id/confirm', validateUuidParam('id'), requireRole('customer'), as
   }
 });
 
-// Cancel booking (Customer or Provider or Admin)
 router.post('/:id/cancel', validateUuidParam('id'), requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const booking = await cancelBooking(req.user!.userId, req.user!.role, req.params.id as string);
@@ -60,7 +57,6 @@ router.post('/:id/cancel', validateUuidParam('id'), requireAuth, async (req: Req
   }
 });
 
-// Reschedule booking (Customer only)
 router.post('/:id/reschedule', validateUuidParam('id'), requireRole('customer'), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { new_slot_id } = RescheduleBookingSchema.parse(req.body);
@@ -74,7 +70,6 @@ router.post('/:id/reschedule', validateUuidParam('id'), requireRole('customer'),
   }
 });
 
-// List my bookings (Customer only)
 router.get('/my', requireRole('customer'), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const bookings = await getCustomerBookings(req.user!.userId);

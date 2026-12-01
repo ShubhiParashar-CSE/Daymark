@@ -83,7 +83,6 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Upcoming Slots */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div className="flex items-end justify-between gap-4">
           <div>
@@ -108,7 +107,6 @@ export const LandingPage: React.FC = () => {
         )}
       </section>
 
-      {/* Category Explorer */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
@@ -153,7 +151,6 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Engineering Highlights */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="p-8 sm:p-10 rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 space-y-8">
           <div className="max-w-xl">

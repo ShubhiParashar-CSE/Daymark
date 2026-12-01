@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { ArrowRight, Lock, Mail, User, Building2, MapPin } from 'lucide-react';
+import { ArrowRight, Lock, Mail, User, Building2 } from 'lucide-react';
 
 const CATEGORIES = [
   'Health & Medical',
@@ -22,7 +22,6 @@ export const SignupPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  // Provider details
   const [businessName, setBusinessName] = useState('');
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [city, setCity] = useState('Bengaluru');
@@ -73,7 +72,6 @@ export const SignupPage: React.FC = () => {
         <p className="text-sm text-stone-500 dark:text-stone-400">Choose how you’ll use Daymark to get started.</p>
       </div>
 
-      {/* Role Selector Pill */}
       <div className="grid grid-cols-2 p-1 rounded-full bg-surface-200 dark:bg-surface-800 border border-surface-300 dark:border-surface-800 text-xs font-bold">
         <button
           type="button"
@@ -146,7 +144,6 @@ export const SignupPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Provider Specific Section */}
         {role === 'provider' && (
           <div className="p-4 rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 space-y-4 animate-in fade-in">
             <div className="flex items-center gap-1.5 text-xs font-bold text-brand-600 dark:text-brand-400">

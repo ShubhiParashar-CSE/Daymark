@@ -7,17 +7,14 @@ const PORT = Number(process.env.PORT) || 5000;
 
 async function bootstrap() {
   try {
-    // Run pending database migrations
     await runMigrations();
 
-    // Start background cleaner job (every 60s)
     startBackgroundExpiryJob(60000);
 
     const server = app.listen(PORT, () => {
       console.log(`🚀 Daymark API running on port ${PORT}`);
     });
 
-    // Graceful shutdown handling
     const shutdown = async () => {
       console.log('Shutting down Daymark API...');
       stopBackgroundExpiryJob();

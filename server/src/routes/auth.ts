@@ -48,7 +48,7 @@ router.post('/login', async (req: Request, res: Response, next: NextFunction) =>
   }
 });
 
-router.post('/logout', (req: Request, res: Response) => {
+router.post('/logout', (_req: Request, res: Response) => {
   res.clearCookie('daymark_token', {
     httpOnly: true,
     secure: COOKIE_OPTIONS.secure,

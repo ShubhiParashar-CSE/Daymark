@@ -42,7 +42,6 @@ export const LoginPage: React.FC = () => {
         <p className="text-sm text-stone-500 dark:text-stone-400">Pick up where your next appointment begins.</p>
       </div>
 
-      {/* Demo Account Quick-Fill Pills */}
       <div className="p-4 rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 space-y-2.5">
         <div className="flex items-center gap-1.5 text-xs font-bold text-stone-700 dark:text-stone-300">
           <Sparkles className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />

@@ -10,7 +10,6 @@ import { LoginPage } from './pages/LoginPage';
 import { SignupPage } from './pages/SignupPage';
 import { useAuth } from './context/AuthContext';
 
-// Protected Route Guard
 const ProtectedRoute: React.FC<{
   children: React.ReactNode;
   allowedRoles?: ('customer' | 'provider' | 'admin')[];
@@ -48,7 +47,6 @@ export const App: React.FC = () => {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
 
-          {/* Customer Routes */}
           <Route
             path="/my-bookings"
             element={
@@ -58,7 +56,6 @@ export const App: React.FC = () => {
             }
           />
 
-          {/* Provider Routes */}
           <Route
             path="/provider"
             element={
@@ -68,7 +65,6 @@ export const App: React.FC = () => {
             }
           />
 
-          {/* Admin Routes */}
           <Route
             path="/admin"
             element={
@@ -78,7 +74,6 @@ export const App: React.FC = () => {
             }
           />
 
-          {/* Catch-all redirect */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

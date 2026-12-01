@@ -2,7 +2,7 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { query, withTransaction } from '../db/index.js';
-import { AuthUserPayload, User, Provider, UserRole } from '../types/index.js';
+import { AuthUserPayload, User, Provider } from '../types/index.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || (process.env.NODE_ENV === 'production' ? '' : 'daymark_development_secret_only');
 if (process.env.NODE_ENV === 'production' && !JWT_SECRET) throw new Error('JWT_SECRET is required when NODE_ENV=production');
@@ -14,7 +14,6 @@ export const SignupSchema = z.object({
   email: z.string().email('Invalid email address').toLowerCase(),
   password: z.string().min(8, 'Password must be at least 8 characters'),
   role: z.enum(['customer', 'provider'] as const),
-  // Provider-specific fields:
   business_name: z.string().optional(),
   category: z.string().optional(),
   description: z.string().optional(),
@@ -52,7 +51,6 @@ export function verifyToken(token: string): AuthUserPayload {
 }
 
 export async function signupUser(input: z.infer<typeof SignupSchema>) {
-  // Check if email already taken
   const existing = await query('SELECT id FROM users WHERE email = $1', [input.email]);
   if (existing.rowCount && existing.rowCount > 0) {
     const error: any = new Error('An account with this email already exists');

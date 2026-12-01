@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -10,7 +10,6 @@ import {
   Users,
   Clock,
   CheckCircle,
-  AlertTriangle,
   X,
   Edit2,
   Trash2,
@@ -21,7 +20,6 @@ export const ProviderDashboardPage: React.FC = () => {
   const { showToast } = useToast();
   const queryClient = useQueryClient();
 
-  // Create slot state
   const [isCreatingSlot, setIsCreatingSlot] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newDate, setNewDate] = useState('');
@@ -31,35 +29,29 @@ export const ProviderDashboardPage: React.FC = () => {
   const [newPriceNote, setNewPriceNote] = useState('');
   const [slotTimeError, setSlotTimeError] = useState('');
 
-  // Edit slot state
   const [editingSlot, setEditingSlot] = useState<any | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editCapacity, setEditCapacity] = useState(1);
   const [editPriceNote, setEditPriceNote] = useState('');
 
-  // Attendees modal state
   const [viewingSlotAttendees, setViewingSlotAttendees] = useState<any | null>(null);
 
-  // Fetch dashboard
-  const { data: dashboard, isLoading: loadingDash } = useQuery({
+  const { data: dashboard } = useQuery({
     queryKey: ['provider-dashboard'],
     queryFn: () => apiRequest('/provider/dashboard'),
   });
 
-  // Fetch provider slots
   const { data: slotsData, isLoading: loadingSlots, refetch: refetchSlots } = useQuery({
     queryKey: ['provider-slots'],
     queryFn: () => apiRequest<{ slots: any[] }>('/provider/slots'),
   });
 
-  // Fetch attendees for selected slot
   const { data: attendeesData, refetch: refetchAttendees } = useQuery({
     queryKey: ['slot-attendees', viewingSlotAttendees?.id],
     queryFn: () => apiRequest<{ bookings: any[] }>(`/provider/slots/${viewingSlotAttendees.id}/bookings`),
     enabled: !!viewingSlotAttendees,
   });
 
-  // Create slot handler
   const handleCreateSlot = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newDate || !newStartTime || !newEndTime || !newTitle.trim()) {
@@ -103,7 +95,6 @@ export const ProviderDashboardPage: React.FC = () => {
     }
   };
 
-  // Edit slot handler
   const handleEditSlot = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingSlot) return;
@@ -127,7 +118,6 @@ export const ProviderDashboardPage: React.FC = () => {
     }
   };
 
-  // Cancel slot handler
   const handleCancelSlot = async (slotId: string) => {
     if (
       !window.confirm(
@@ -151,7 +141,6 @@ export const ProviderDashboardPage: React.FC = () => {
     }
   };
 
-  // Mark confirmed booking completed
   const handleMarkCompleted = async (bookingId: string) => {
     try {
       await apiRequest(`/provider/bookings/${bookingId}/complete`, { method: 'POST' });
@@ -190,7 +179,6 @@ export const ProviderDashboardPage: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-10">
-      {/* Studio Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <span className="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">
@@ -218,7 +206,6 @@ export const ProviderDashboardPage: React.FC = () => {
         </button>
       </div>
 
-      {/* Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-5 rounded-3xl bg-stone-900 text-white dark:bg-black border border-stone-900 space-y-2">
           <div className="flex items-center justify-between text-white/65">
@@ -259,7 +246,6 @@ export const ProviderDashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Slot Management Table / Schedule */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
@@ -327,7 +313,6 @@ export const ProviderDashboardPage: React.FC = () => {
                     )}
                   </div>
 
-                  {/* Capacity Info */}
                   <div className="md:w-1/3 space-y-1">
                     <CapacityBar
                       capacity={slot.capacity}
@@ -340,7 +325,6 @@ export const ProviderDashboardPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Action buttons */}
                   <div className="flex items-center gap-2 md:w-1/3 md:justify-end">
                     <button
                       onClick={() => setViewingSlotAttendees(slot)}
@@ -382,7 +366,6 @@ export const ProviderDashboardPage: React.FC = () => {
         )}
       </div>
 
-      {/* Create Slot Modal */}
       {isCreatingSlot && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
           <div className="w-full max-w-md bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-3xl p-6 shadow-[var(--shadow-soft)] space-y-5">
@@ -493,7 +476,6 @@ export const ProviderDashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* Edit Slot Modal */}
       {editingSlot && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
           <div className="w-full max-w-md bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-3xl p-6 shadow-[var(--shadow-soft)] space-y-5">
@@ -570,7 +552,6 @@ export const ProviderDashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* Attendees Drawer / Modal */}
       {viewingSlotAttendees && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
           <div className="w-full max-w-lg bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-3xl p-6 shadow-[var(--shadow-soft)] space-y-5">

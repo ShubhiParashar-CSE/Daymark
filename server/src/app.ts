@@ -48,26 +48,21 @@ const generalLimiter = rateLimit({
 });
 app.use(generalLimiter);
 
-// Apply strict limiting to authentication endpoints
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/signup', authLimiter);
 
-// Apply to all requests
 app.use(express.json());
 app.use(cookieParser());
 app.use(authenticateToken);
 
-// Health check
-app.get('/api/health', (req, res) => {
+app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/provider', providerRoutes);
 app.use('/api/slots', slotsRoutes);
 app.use('/api/bookings', bookingsRoutes);
 app.use('/api/admin', adminRoutes);
 
-// Error Handling
 app.use(errorHandler);
