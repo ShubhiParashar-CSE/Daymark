@@ -222,7 +222,7 @@ describe('Provider Slots & Management API', () => {
       });
 
     expect(res.status).toBe(400);
-    expect(res.body.message).toContain('Cannot reduce capacity');
+    expect(res.body.message).toContain('Capacity cannot be lower than 2');
   });
 
   it('allows provider to view attendees/bookings for their slot', async () => {

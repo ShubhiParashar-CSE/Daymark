@@ -211,7 +211,7 @@ describe('Booking Lifecycle, Expiry, Reschedule & Permissions', () => {
       .send({ new_slot_id: slotB });
 
     expect(reschRes.status).toBe(409);
-    expect(reschRes.body.message).toContain('fully booked');
+    expect(reschRes.body.message).toContain('selected slot is full');
 
     const checkRes = await query('SELECT slot_id, status FROM bookings WHERE id = $1', [bookingId]);
     expect(checkRes.rows[0].slot_id).toBe(slotA);
