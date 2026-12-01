@@ -25,16 +25,15 @@ describe('Booking Engine Concurrency Tests', () => {
       });
     providerId = pRes.body.provider.id;
 
-    console.log('⚡ Pre-generating test customers for concurrency tests...');
     const defaultPasswordHash = await hashPassword('password123');
 
-    for (let i = 0; i < 60; i++) {
-      const email = `concur_c_${i}_${Date.now()}@test.com`;
+    for (let customerIndex = 0; customerIndex < 60; customerIndex += 1) {
+      const email = `concur_c_${customerIndex}_${Date.now()}@test.com`;
       const uRes = await query(
         `INSERT INTO users (name, email, password_hash, role)
          VALUES ($1, $2, $3, 'customer')
          RETURNING id`,
-        [`Customer ${i}`, email, defaultPasswordHash]
+        [`Customer ${customerIndex}`, email, defaultPasswordHash]
       );
       const userId = uRes.rows[0].id;
 
@@ -68,16 +67,12 @@ describe('Booking Engine Concurrency Tests', () => {
     const numRequests = 50;
     const testCustomers = customers.slice(0, numRequests);
 
-    console.log(`\n======================================================`);
-    console.log(`🚀 FIRING 50 SIMULTANEOUS BOOKING REQUESTS (CAPACITY = 1)`);
-    console.log(`======================================================`);
-
     const startTime = Date.now();
     const responses = await Promise.all(
-      testCustomers.map((c) =>
+      testCustomers.map((customer) =>
         request(app)
           .post('/api/bookings')
-          .set('Cookie', c.cookie)
+          .set('Cookie', customer.cookie)
           .send({ slot_id: slotId })
       )
     );
@@ -87,14 +82,16 @@ describe('Booking Engine Concurrency Tests', () => {
     const conflicts = responses.filter((r) => r.status === 409);
     const others = responses.filter((r) => r.status !== 201 && r.status !== 409);
 
-    console.log(`\n📊 [CONCURRENCY RESULTS - CAPACITY 1]`);
-    console.log(`   Total Requests Fired : ${numRequests}`);
-    console.log(`   Successful (201)     : ${successful.length}`);
-    console.log(`   Conflicts (409)      : ${conflicts.length}`);
-    console.log(`   Other Statuses       : ${others.length}`);
-    console.log(`   Time Elapsed         : ${duration}ms`);
-    console.log(`   Conflict message     : "${conflicts[0]?.body?.message}"`);
-    console.log(`======================================================\n`);
+    console.info(JSON.stringify({
+      event: 'concurrency_test',
+      capacity: 1,
+      requests: numRequests,
+      successful: successful.length,
+      conflicts: conflicts.length,
+      otherStatuses: others.length,
+      durationMs: duration,
+      conflictMessage: conflicts[0]?.body?.message,
+    }));
 
     expect(successful.length).toBe(1);
     expect(conflicts.length).toBe(49);
@@ -122,16 +119,12 @@ describe('Booking Engine Concurrency Tests', () => {
     const numRequests = 50;
     const testCustomers = customers.slice(0, numRequests);
 
-    console.log(`\n======================================================`);
-    console.log(`🚀 FIRING 50 SIMULTANEOUS BOOKING REQUESTS (CAPACITY = 5)`);
-    console.log(`======================================================`);
-
     const startTime = Date.now();
     const responses = await Promise.all(
-      testCustomers.map((c) =>
+      testCustomers.map((customer) =>
         request(app)
           .post('/api/bookings')
-          .set('Cookie', c.cookie)
+          .set('Cookie', customer.cookie)
           .send({ slot_id: slotId })
       )
     );
@@ -141,14 +134,16 @@ describe('Booking Engine Concurrency Tests', () => {
     const conflicts = responses.filter((r) => r.status === 409);
     const others = responses.filter((r) => r.status !== 201 && r.status !== 409);
 
-    console.log(`\n📊 [CONCURRENCY RESULTS - CAPACITY 5]`);
-    console.log(`   Total Requests Fired : ${numRequests}`);
-    console.log(`   Successful (201)     : ${successful.length}`);
-    console.log(`   Conflicts (409)      : ${conflicts.length}`);
-    console.log(`   Other Statuses       : ${others.length}`);
-    console.log(`   Time Elapsed         : ${duration}ms`);
-    console.log(`   Sample Conflict msg  : "${conflicts[0]?.body?.message}"`);
-    console.log(`======================================================\n`);
+    console.info(JSON.stringify({
+      event: 'concurrency_test',
+      capacity: 5,
+      requests: numRequests,
+      successful: successful.length,
+      conflicts: conflicts.length,
+      otherStatuses: others.length,
+      durationMs: duration,
+      conflictMessage: conflicts[0]?.body?.message,
+    }));
 
     expect(successful.length).toBe(5);
     expect(conflicts.length).toBe(45);

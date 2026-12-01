@@ -2,6 +2,7 @@ import { app } from './app.js';
 import { pool } from './db/index.js';
 import { runMigrations } from './db/migrate.js';
 import { startBackgroundExpiryJob, stopBackgroundExpiryJob } from './services/bookingEngine.js';
+import { logError, logInfo } from './logger.js';
 
 const PORT = Number(process.env.PORT) || 5000;
 
@@ -12,15 +13,15 @@ async function bootstrap() {
     startBackgroundExpiryJob(60000);
 
     const server = app.listen(PORT, () => {
-      console.log(`🚀 Daymark API running on port ${PORT}`);
+      logInfo('api_started', { port: PORT });
     });
 
     const shutdown = async () => {
-      console.log('Shutting down Daymark API...');
+      logInfo('api_shutdown_started');
       stopBackgroundExpiryJob();
       server.close(() => {
         pool.end(() => {
-          console.log('Database pool closed. Exiting process.');
+          logInfo('database_pool_closed');
           process.exit(0);
         });
       });
@@ -29,7 +30,7 @@ async function bootstrap() {
     process.on('SIGTERM', shutdown);
     process.on('SIGINT', shutdown);
   } catch (err) {
-    console.error('Fatal initialization error:', err);
+    logError('api_initialization_failed', err);
     process.exit(1);
   }
 }

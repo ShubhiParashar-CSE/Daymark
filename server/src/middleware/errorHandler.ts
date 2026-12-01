@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
+import { logError } from '../logger.js';
 
 export interface AppError extends Error {
   statusCode?: number;
@@ -41,7 +42,7 @@ export function errorHandler(
   const message = err.message || 'Internal Server Error';
 
   if (statusCode >= 500) {
-    console.error('Unhandled Server Error:', err);
+    logError('request_failed', err, { statusCode });
   }
 
   res.status(statusCode).json({

@@ -2,12 +2,13 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { pool, query } from './index.js';
+import { logError, logInfo, logWarn } from '../logger.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export async function runMigrations() {
-  console.log('🔄 Running database migrations...');
+  logInfo('migrations_started');
 
   await query(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -18,7 +19,7 @@ export async function runMigrations() {
 
   const migrationsDir = path.resolve(__dirname, '../../migrations');
   if (!fs.existsSync(migrationsDir)) {
-    console.warn(`Migrations directory not found at ${migrationsDir}`);
+    logWarn('migrations_directory_missing', { path: migrationsDir });
     return;
   }
 
@@ -33,7 +34,7 @@ export async function runMigrations() {
       continue;
     }
 
-    console.log(`Applying migration: ${file}`);
+    logInfo('migration_applying', { file });
     const filePath = path.join(migrationsDir, file);
     const sql = fs.readFileSync(filePath, 'utf-8');
 
@@ -43,24 +44,24 @@ export async function runMigrations() {
       await client.query(sql);
       await client.query('INSERT INTO schema_migrations (name) VALUES ($1)', [file]);
       await client.query('COMMIT');
-      console.log(`✅ Applied migration: ${file}`);
+      logInfo('migration_applied', { file });
     } catch (err) {
       await client.query('ROLLBACK');
-      console.error(`❌ Migration failed for ${file}:`, err);
+      logError('migration_failed', err, { file });
       throw err;
     } finally {
       client.release();
     }
   }
 
-  console.log('✨ All migrations are up to date.');
+  logInfo('migrations_complete');
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   runMigrations()
     .then(() => process.exit(0))
     .catch((err) => {
-      console.error('Migration error:', err);
+      logError('migration_runner_failed', err);
       process.exit(1);
     });
 }

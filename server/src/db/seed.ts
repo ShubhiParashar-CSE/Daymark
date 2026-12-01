@@ -2,6 +2,7 @@ import { fileURLToPath } from 'url';
 import path from 'path';
 import { pool, query, withTransaction } from './index.js';
 import { hashPassword } from '../services/auth.js';
+import { logError, logInfo } from '../logger.js';
 
 const providers = [
   ['Dr. Meera Nair', 'meera@raintreeclinic.in', 'Raintree Family Clinic', 'Health & Medical', 'Family medicine and preventive care in Indiranagar.', 'Bengaluru'],
@@ -124,9 +125,9 @@ export async function seedDatabase() {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   seedDatabase()
-    .then(() => console.info('Seeded 3 providers, 12 upcoming slots, 3 customers, and 8 bookings.'))
+    .then(() => logInfo('seed_complete', { providers: 3, upcomingSlots: 12, customers: 3, bookings: 8 }))
     .catch((error) => {
-      console.error('Seed failed:', error);
+      logError('seed_failed', error);
       process.exitCode = 1;
     })
     .finally(() => pool.end());

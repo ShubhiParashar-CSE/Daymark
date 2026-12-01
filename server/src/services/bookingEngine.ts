@@ -1,6 +1,7 @@
 import { PoolClient } from 'pg';
 import { query, pool, withTransaction } from '../db/index.js';
 import { Booking, BookingStatus, Slot, UserRole } from '../types/index.js';
+import { logError, logInfo } from '../logger.js';
 
 // Allowed booking state changes.
 export const ALLOWED_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
@@ -528,16 +529,14 @@ export function startBackgroundExpiryJob(intervalMs = 60000) {
     try {
       const stats = await runExpirySweep();
       if (stats.expiredCount > 0 || stats.completedCount > 0) {
-        console.log(
-          `⏱️ [Background Worker] Expired: ${stats.expiredCount}, Completed: ${stats.completedCount}`
-        );
+        logInfo('booking_expiry_sweep', stats);
       }
     } catch (err) {
-      console.error('❌ Error in background expiry worker:', err);
+      logError('booking_expiry_sweep_failed', err);
     }
   }, intervalMs);
 
-  console.log(`⏱️ Background booking expiry worker active (interval: ${intervalMs / 1000}s)`);
+  logInfo('booking_expiry_worker_started', { intervalSeconds: intervalMs / 1000 });
 }
 
 export function stopBackgroundExpiryJob() {
