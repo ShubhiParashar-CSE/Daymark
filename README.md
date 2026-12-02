@@ -55,6 +55,10 @@ The server rejects the request when that count is at least the slot capacity. An
 5. A customer can move a pending or confirmed booking to another open slot with room. The operation locks both slot rows in ascending ID order.
 6. A provider can mark a confirmed booking completed. The background job also completes confirmed bookings after their slot ends.
 
+## Deployment Note
+
+For Vercel deployments, `client/vercel.json` must contain the real API URL hardcoded in the rewrite destination. Vercel does not substitute environment variables inside `vercel.json`.
+
 ## Running Locally
 
 Requirements: Node.js 20 or newer, npm 10 or newer, and PostgreSQL 15 or newer.
@@ -126,5 +130,5 @@ docker-compose.yml
 - The app uses a single PostgreSQL database and one in-process expiry interval. A multi-instance deployment would need a shared worker or scheduled job.
 - Authentication uses signed HTTP-only cookies, but the project has no password reset, email verification, or external identity provider.
 - Slot creation and display use the browser's local timezone, while seeded appointment times are generated for Asia/Kolkata. A production version should store and display an explicit timezone per provider.
-- The tests cover booking capacity, lifecycle, roles, and provider operations, but the client has no automated browser test suite.
+- The server test suite covers booking capacity, lifecycle, roles, and provider operations. Real-browser Playwright automation is used for screenshot and smoke verification.
 - I would next add timezone-aware provider settings and browser tests for hold expiry, confirmation, and rescheduling.

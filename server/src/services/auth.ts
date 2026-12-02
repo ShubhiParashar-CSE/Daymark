@@ -3,10 +3,11 @@ import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { query, withTransaction } from '../db/index.js';
 import { AuthUserPayload, User, Provider } from '../types/index.js';
+import { logWarn } from '../logger.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || (process.env.NODE_ENV === 'production' ? '' : 'daymark_development_secret_only');
 if (process.env.NODE_ENV === 'production' && !JWT_SECRET) throw new Error('JWT_SECRET is required when NODE_ENV=production');
-if (!process.env.JWT_SECRET) console.warn('WARNING: JWT_SECRET is not set; using a development-only fallback');
+if (!process.env.JWT_SECRET) logWarn('jwt_secret_fallback', { environment: process.env.NODE_ENV || 'development' });
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 
 export const SignupSchema = z.object({
