@@ -237,9 +237,62 @@ describe('Provider Slots & Management API', () => {
     expect(charlie.status).toBe('confirmed');
   });
 
-  it('allows provider to mark a confirmed booking as completed', async () => {
+  it('allows provider to mark a confirmed booking as completed after it starts', async () => {
     const bookingsRes = await request(app)
       .get(`/api/provider/slots/${testSlotId}/bookings`)
+      .set('Cookie', providerCookie);
+
+    const bookingId = bookingsRes.body.bookings[0].id;
+
+    await query(`UPDATE slots SET starts_at=NOW()-INTERVAL '1 hour', ends_at=NOW()-INTERVAL '30 minutes' WHERE id=$1`, [testSlotId]);
+
+    const res = await request(app)
+      .post(`/api/provider/bookings/${bookingId}/complete`)
+      .set('Cookie', providerCookie);
+
+    expect(res.status).toBe(200);
+    expect(res.body.booking.status).toBe('completed');
+  });
+
+  it('rejects marking a confirmed booking completed before the slot starts', async () => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(10, 0, 0, 0);
+
+    const ends = new Date(tomorrow);
+    ends.setHours(11, 0, 0, 0);
+
+    const slotRes = await request(app)
+      .post('/api/provider/slots')
+      .set('Cookie', providerCookie)
+      .send({
+        title: 'Future Slot for Booking Completion Test',
+        starts_at: tomorrow.toISOString(),
+        ends_at: ends.toISOString(),
+        capacity: 2,
+      });
+    expect(slotRes.status).toBe(201);
+
+    const futureSlotId = slotRes.body.slot.id;
+
+    const customerRes = await request(app)
+      .post('/api/auth/signup')
+      .send({
+        name: 'Test Customer',
+        email: `testc_${Date.now()}@example.com`,
+        password: 'password123',
+        role: 'customer',
+      });
+    const testCustomerId = customerRes.body.user.id;
+
+    await query(
+      `INSERT INTO bookings (slot_id, customer_id, status)
+       VALUES ($1, $2, 'confirmed')`,
+      [futureSlotId, testCustomerId]
+    );
+
+    const bookingsRes = await request(app)
+      .get(`/api/provider/slots/${futureSlotId}/bookings`)
       .set('Cookie', providerCookie);
 
     const bookingId = bookingsRes.body.bookings[0].id;
@@ -248,8 +301,8 @@ describe('Provider Slots & Management API', () => {
       .post(`/api/provider/bookings/${bookingId}/complete`)
       .set('Cookie', providerCookie);
 
-    expect(res.status).toBe(200);
-    expect(res.body.booking.status).toBe('completed');
+    expect(res.status).toBe(400);
+    expect(res.body.message).toContain('only be marked completed after the slot has started');
   });
 
   it('cancelling a slot automatically cancels its active bookings', async () => {

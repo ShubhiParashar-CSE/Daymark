@@ -316,6 +316,26 @@ export async function markBookingCompleted(providerId: string, bookingId: string
       throw error;
     }
 
+    const slotRes = await client.query<{ starts_at: Date }>(
+      'SELECT starts_at FROM slots WHERE id=$1',
+      [booking.slot_id]
+    );
+    if (slotRes.rowCount === 0) {
+      const error: any = new Error('Slot not found');
+      error.statusCode = 404;
+      throw error;
+    }
+
+    const startedCheck = await client.query<{ started: boolean }>(
+      'SELECT $1::timestamptz <= clock_timestamp() AS started',
+      [slotRes.rows[0].starts_at]
+    );
+    if (!startedCheck.rows[0].started) {
+      const error: any = new Error('A booking can only be marked completed after the slot has started');
+      error.statusCode = 400;
+      throw error;
+    }
+
     const updated = await client.query<Booking>(
       `UPDATE bookings
        SET status = 'completed', updated_at = NOW()
