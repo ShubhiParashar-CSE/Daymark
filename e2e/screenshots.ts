@@ -1,0 +1,53 @@
+import { chromium } from '@playwright/test';
+
+const baseURL = 'http://localhost:5173';
+
+async function login(page: import('@playwright/test').Page, email: string, password: string) {
+  await page.goto(`${baseURL}/login`);
+  await page.locator('input[type="email"]').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button', { name: 'Sign In' }).click();
+  await page.waitForURL(/\/slots$/);
+}
+
+async function main() {
+  const browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+
+  await page.goto(baseURL);
+  await page.screenshot({ path: 'docs/screenshots/landing.png', fullPage: true });
+
+  await login(page, 'rhea@example.com', 'password123');
+  await page.waitForLoadState('networkidle');
+  await page.screenshot({ path: 'docs/screenshots/browse.png', fullPage: true });
+
+  await page.getByRole('button', { name: /Hold this slot/i }).first().click();
+  await page.getByText('Temporary Hold Active').waitFor();
+  const countdownText = await page.locator('text=/\\d{1,2}:\\d{2}/').first().textContent();
+  if (!countdownText || /expired/i.test(countdownText)) throw new Error(`Invalid hold countdown: ${countdownText}`);
+  await page.screenshot({ path: 'docs/screenshots/booking-hold.png', fullPage: true });
+
+  const confirmButton = page.getByRole('button', { name: 'Confirm Booking' });
+  if (await confirmButton.isVisible()) await confirmButton.click();
+  await page.waitForTimeout(500);
+  await page.goto(`${baseURL}/my-bookings`);
+  await page.waitForLoadState('networkidle');
+  await page.screenshot({ path: 'docs/screenshots/my-bookings.png', fullPage: true });
+
+  await page.goto(`${baseURL}/login`);
+  await page.getByPlaceholder('you@domain.com').fill('meera@raintreeclinic.in');
+  await page.getByPlaceholder('••••••••').fill('password123');
+  await page.getByRole('button', { name: 'Sign In' }).click();
+  await page.waitForURL(/\/slots$/);
+  await page.goto(`${baseURL}/provider`);
+  await page.waitForLoadState('networkidle');
+  await page.screenshot({ path: 'docs/screenshots/provider-dashboard.png', fullPage: true });
+
+  await browser.close();
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
