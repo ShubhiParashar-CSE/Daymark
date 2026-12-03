@@ -85,6 +85,7 @@ Open <http://localhost:5173>. The API listens on port 5000. `npm run seed` delet
 ## Running Tests
 
 Set `TEST_DATABASE_URL` in `.env` to a separate disposable PostgreSQL database. The test suite creates records in that database and runs migrations before tests.
+The server suite currently contains 49 tests. Signup and slot inputs are rejected when they exceed their documented limits.
 
 ```sh
 npm test
