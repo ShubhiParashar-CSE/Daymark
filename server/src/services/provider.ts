@@ -3,32 +3,23 @@ import { query, withTransaction } from '../db/index.js';
 import { Slot, Provider, Booking } from '../types/index.js';
 
 export const CreateSlotSchema = z.object({
-  title: z.string().min(2, 'Enter a slot title with at least two characters.'),
+  title: z.string().min(2, 'Enter a slot title with at least two characters.').max(100, 'Slot title must be at most 100 characters.'),
   starts_at: z.string().datetime({ message: 'starts_at must be a valid ISO 8601 datetime' }),
   ends_at: z.string().datetime({ message: 'ends_at must be a valid ISO 8601 datetime' }),
-  capacity: z.number().int().positive('Capacity must be an integer greater than 0'),
-  price_note: z.string().nullable().optional(),
-}).refine((data) => new Date(data.starts_at) > new Date(), {
-  message: 'Slot start time must be in the future',
-  path: ['starts_at'],
+  capacity: z.number().int().min(1, 'Capacity must be at least 1').max(500, 'Capacity must be at most 500.'),
+  price_note: z.string().max(100, 'Price note must be at most 100 characters.').nullable().optional(),
 }).refine((data) => new Date(data.ends_at) > new Date(data.starts_at), {
   message: 'Slot end time must be after start time',
   path: ['ends_at'],
 });
 
 export const UpdateSlotSchema = z.object({
-  title: z.string().min(2).optional(),
+  title: z.string().min(2).max(100, 'Slot title must be at most 100 characters.').optional(),
   starts_at: z.string().datetime().optional(),
   ends_at: z.string().datetime().optional(),
-  capacity: z.number().int().positive().optional(),
-  price_note: z.string().nullable().optional(),
+  capacity: z.number().int().min(1).max(500, 'Capacity must be at most 500.').optional(),
+  price_note: z.string().max(100, 'Price note must be at most 100 characters.').nullable().optional(),
   status: z.enum(['open', 'cancelled']).optional(),
-}).refine((data) => {
-  if (data.starts_at) return new Date(data.starts_at) > new Date();
-  return true;
-}, {
-  message: 'Slot start time must be in the future',
-  path: ['starts_at'],
 }).refine((data) => {
   if (data.starts_at && data.ends_at) {
     return new Date(data.ends_at) > new Date(data.starts_at);
@@ -129,7 +120,11 @@ export async function getProviderSlots(providerId: string) {
 }
 
 export async function createSlot(providerId: string, input: z.infer<typeof CreateSlotSchema>) {
-  if (new Date(input.starts_at) <= new Date()) {
+  const startCheck = await query<{ valid: boolean }>(
+    'SELECT $1::timestamptz > clock_timestamp() AS valid',
+    [input.starts_at]
+  );
+  if (!startCheck.rows[0].valid) {
     const error: any = new Error('Slot start time must be in the future'); error.statusCode = 400; throw error;
   }
   const res = await query<Slot>(
@@ -154,9 +149,6 @@ export async function updateSlot(
   input: z.infer<typeof UpdateSlotSchema>
 ) {
   return withTransaction(async (client) => {
-    if (input.starts_at && new Date(input.starts_at) <= new Date()) {
-      const error: any = new Error('Slot start time must be in the future'); error.statusCode = 400; throw error;
-    }
     // Lock the slot before checking whether its capacity can shrink.
     const slotRes = await client.query<Slot>(
       'SELECT * FROM slots WHERE id = $1 AND provider_id = $2 FOR UPDATE',
@@ -170,6 +162,17 @@ export async function updateSlot(
     }
 
     const currentSlot = slotRes.rows[0];
+
+    if (input.starts_at) {
+      // clock_timestamp() is used after the slot lock because NOW() is the transaction start time.
+      const startCheck = await client.query<{ valid: boolean }>(
+        'SELECT $1::timestamptz > clock_timestamp() AS valid',
+        [input.starts_at]
+      );
+      if (!startCheck.rows[0].valid) {
+        const error: any = new Error('Slot start time must be in the future'); error.statusCode = 400; throw error;
+      }
+    }
 
     if (input.capacity !== undefined && input.capacity < currentSlot.capacity) {
       const activeRes = await client.query<{ count: string }>(

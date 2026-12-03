@@ -37,7 +37,11 @@ export async function searchOpenSlots(params: SlotSearchParams) {
   const limit = Math.min(50, Math.max(1, params.limit || 10));
   const offset = (page - 1) * limit;
 
-  const conditions: string[] = ["s.status = 'open'", 's.starts_at > NOW()'];
+  const conditions: string[] = [
+    "s.status = 'open'",
+    's.starts_at > clock_timestamp()',
+    'EXISTS (SELECT 1 FROM users owner WHERE owner.id = p.user_id AND owner.is_active IS TRUE)',
+  ];
   const values: any[] = [];
   let paramIdx = 1;
 
@@ -68,6 +72,7 @@ export async function searchOpenSlots(params: SlotSearchParams) {
     SELECT COUNT(DISTINCT s.id)::int as total
     FROM slots s
     JOIN providers p ON s.provider_id = p.id
+    JOIN users u ON p.user_id = u.id
     WHERE ${whereClause}
   `;
   const countRes = await query<{ total: number }>(countSql, values);
@@ -77,9 +82,10 @@ export async function searchOpenSlots(params: SlotSearchParams) {
     SELECT 
       s.id, s.provider_id, s.title, s.starts_at, s.ends_at, s.capacity, s.price_note, s.status, s.created_at,
       p.business_name, p.category, p.description as provider_description, p.city,
-      COUNT(b.id) FILTER (WHERE b.status = 'confirmed' OR (b.status = 'pending' AND b.hold_expires_at > NOW()))::int AS active_bookings_count
+      COUNT(b.id) FILTER (WHERE b.status = 'confirmed' OR (b.status = 'pending' AND b.hold_expires_at > clock_timestamp()))::int AS active_bookings_count
     FROM slots s
     JOIN providers p ON s.provider_id = p.id
+    JOIN users u ON p.user_id = u.id
     LEFT JOIN bookings b ON s.id = b.slot_id
     WHERE ${whereClause}
     GROUP BY s.id, p.id
@@ -107,14 +113,15 @@ export async function searchOpenSlots(params: SlotSearchParams) {
 
 export async function getSlotById(slotId: string) {
   const sql = `
-    SELECT 
+    SELECT
       s.id, s.provider_id, s.title, s.starts_at, s.ends_at, s.capacity, s.price_note, s.status, s.created_at,
       p.business_name, p.category, p.description as provider_description, p.city,
-      COUNT(b.id) FILTER (WHERE b.status = 'confirmed' OR (b.status = 'pending' AND b.hold_expires_at > NOW()))::int AS active_bookings_count
+      COUNT(b.id) FILTER (WHERE b.status = 'confirmed' OR (b.status = 'pending' AND b.hold_expires_at > clock_timestamp()))::int AS active_bookings_count
     FROM slots s
     JOIN providers p ON s.provider_id = p.id
     LEFT JOIN bookings b ON s.id = b.slot_id
     WHERE s.id = $1
+      AND EXISTS (SELECT 1 FROM users owner WHERE owner.id = p.user_id AND owner.is_active IS TRUE)
     GROUP BY s.id, p.id
   `;
   const res = await query(sql, [slotId]);
@@ -131,10 +138,18 @@ export async function getSlotById(slotId: string) {
 }
 
 export async function createBooking(customerId: string, slotId: string): Promise<Booking> {
+  await query(
+    `UPDATE bookings
+     SET status = 'expired', updated_at = clock_timestamp()
+     WHERE slot_id = $1 AND customer_id = $2
+       AND status = 'pending' AND hold_expires_at <= clock_timestamp()`,
+    [slotId, customerId]
+  );
+
   return withTransaction(async (client: PoolClient) => {
     // The slot lock serializes booking attempts for its remaining capacity.
-    const slotRes = await client.query<Slot>(
-      'SELECT id, provider_id, title, starts_at, ends_at, capacity, status FROM slots WHERE id = $1 FOR UPDATE',
+    const slotRes = await client.query<Slot & { provider_active: boolean }>(
+      'SELECT s.id, s.provider_id, s.title, s.starts_at, s.ends_at, s.capacity, s.status, u.is_active AS provider_active FROM slots s JOIN providers p ON p.id=s.provider_id JOIN users u ON u.id=p.user_id WHERE s.id = $1 FOR UPDATE OF s',
       [slotId]
     );
 
@@ -146,21 +161,23 @@ export async function createBooking(customerId: string, slotId: string): Promise
 
     const slot = slotRes.rows[0];
 
-    await client.query(
-      `UPDATE bookings
-       SET status = 'expired', updated_at = NOW()
-       WHERE slot_id = $1 AND customer_id = $2
-         AND status = 'pending' AND hold_expires_at <= NOW()`,
-      [slotId, customerId]
-    );
-
     if (slot.status !== 'open') {
       const error: any = new Error('This slot has been cancelled and is no longer available');
       error.statusCode = 409;
       throw error;
     }
 
-    if (new Date(slot.starts_at) <= new Date()) {
+    if (!slot.provider_active) {
+      const error: any = new Error('This provider account is inactive and cannot accept bookings');
+      error.statusCode = 409;
+      throw error;
+    }
+
+    const startCheck = await client.query<{ valid: boolean }>(
+      'SELECT $1::timestamptz > clock_timestamp() AS valid',
+      [slot.starts_at]
+    );
+    if (!startCheck.rows[0].valid) {
       const error: any = new Error('Cannot book a slot that has already started or is in the past');
       error.statusCode = 400;
       throw error;
@@ -170,7 +187,7 @@ export async function createBooking(customerId: string, slotId: string): Promise
       `SELECT id, status, hold_expires_at 
        FROM bookings 
        WHERE slot_id = $1 AND customer_id = $2 
-         AND (status = 'confirmed' OR (status = 'pending' AND hold_expires_at > NOW()))`,
+         AND (status = 'confirmed' OR (status = 'pending' AND hold_expires_at > clock_timestamp()))`,
       [slotId, customerId]
     );
 
@@ -185,7 +202,7 @@ export async function createBooking(customerId: string, slotId: string): Promise
       `SELECT COUNT(*)::text as count 
        FROM bookings 
        WHERE slot_id = $1 
-         AND (status = 'confirmed' OR (status = 'pending' AND hold_expires_at > NOW()))`,
+         AND (status = 'confirmed' OR (status = 'pending' AND hold_expires_at > clock_timestamp()))`,
       [slotId]
     );
 
@@ -200,9 +217,9 @@ export async function createBooking(customerId: string, slotId: string): Promise
     // Each pending booking gets a ten-minute hold.
     const insertRes = await client.query<Booking>(
       `INSERT INTO bookings (slot_id, customer_id, status, hold_expires_at, created_at, updated_at)
-       VALUES ($1, $2, 'pending', NOW() + INTERVAL '10 minutes', NOW(), NOW())
+      VALUES ($1, $2, 'pending', clock_timestamp() + INTERVAL '10 minutes', clock_timestamp(), clock_timestamp())
        RETURNING id, slot_id, customer_id, status, hold_expires_at,
-         GREATEST(0, FLOOR(EXTRACT(EPOCH FROM hold_expires_at - NOW())))::int AS hold_seconds_remaining,
+         GREATEST(0, FLOOR(EXTRACT(EPOCH FROM hold_expires_at - clock_timestamp())))::int AS hold_seconds_remaining,
          created_at, updated_at`,
       [slotId, customerId]
     );
@@ -211,9 +228,9 @@ export async function createBooking(customerId: string, slotId: string): Promise
   });
 }
 
+// clock_timestamp() is used after row locks because PostgreSQL NOW() is the transaction start time.
 export async function confirmBooking(customerId: string, bookingId: string): Promise<Booking> {
   return withTransaction(async (client: PoolClient) => {
-    // Lock the booking row before checking or changing its state.
     const bookingRes = await client.query<Booking>(
       'SELECT * FROM bookings WHERE id = $1 FOR UPDATE',
       [bookingId]
@@ -239,26 +256,52 @@ export async function confirmBooking(customerId: string, bookingId: string): Pro
       throw error;
     }
 
-    // Confirmation is allowed only while the hold is valid.
-    if (!booking.hold_expires_at || new Date(booking.hold_expires_at) <= new Date()) {
-      await client.query("UPDATE bookings SET status = 'expired', updated_at = NOW() WHERE id = $1", [
-        bookingId,
-      ]);
+    const slotRes = await client.query<Slot & { provider_active: boolean }>(
+      `SELECT s.id, s.provider_id, s.title, s.starts_at, s.ends_at, s.capacity, s.status,
+              u.is_active AS provider_active
+       FROM slots s JOIN providers p ON p.id = s.provider_id
+       JOIN users u ON u.id = p.user_id WHERE s.id = $1 FOR UPDATE OF s`,
+      [booking.slot_id]
+    );
+
+    if (slotRes.rowCount === 0) {
+      const error: any = new Error('Slot not found');
+      error.statusCode = 404;
+      throw error;
+    }
+
+    const slot = slotRes.rows[0];
+    const holdCheck = await client.query<{ valid: boolean }>(
+      'SELECT hold_expires_at > clock_timestamp() AS valid FROM bookings WHERE id = $1',
+      [bookingId]
+    );
+    if (!holdCheck.rows[0].valid) {
       const error: any = new Error('This hold has expired. Choose another available slot.');
       error.statusCode = 409;
       throw error;
     }
 
     validateTransition(booking.status, 'confirmed');
+    const activeCountRes = await client.query<{ count: string }>(
+      `SELECT COUNT(*)::text AS count FROM bookings
+       WHERE slot_id = $1
+         AND (status = 'confirmed' OR (status = 'pending' AND hold_expires_at > clock_timestamp()))`,
+      [booking.slot_id]
+    );
+    const activeCount = parseInt(activeCountRes.rows[0].count, 10);
+    if (activeCount > slot.capacity) {
+      const error: any = new Error('This slot has no remaining spots. Choose another available slot.');
+      error.statusCode = 409;
+      throw error;
+    }
 
     const updatedRes = await client.query<Booking>(
       `UPDATE bookings
-       SET status = 'confirmed', hold_expires_at = NULL, updated_at = NOW()
+       SET status = 'confirmed', hold_expires_at = NULL, updated_at = clock_timestamp()
        WHERE id = $1
        RETURNING id, slot_id, customer_id, status, hold_expires_at, created_at, updated_at`,
       [bookingId]
     );
-
     return updatedRes.rows[0];
   });
 }
@@ -334,7 +377,6 @@ export async function rescheduleBooking(
   newSlotId: string
 ): Promise<{ booking: Booking; newSlot: Slot }> {
   return withTransaction(async (client: PoolClient) => {
-    // Lock the booking before checking its current state.
     const bookingRes = await client.query<Booking>(
       'SELECT * FROM bookings WHERE id = $1 FOR UPDATE',
       [bookingId]
@@ -363,11 +405,11 @@ export async function rescheduleBooking(
     }
 
     if (booking.status === 'pending') {
-      if (!booking.hold_expires_at || new Date(booking.hold_expires_at) <= new Date()) {
-        await client.query(
-          "UPDATE bookings SET status = 'expired', updated_at = NOW() WHERE id = $1",
-          [bookingId]
-        );
+      const holdCheck = await client.query<{ valid: boolean }>(
+        'SELECT hold_expires_at > clock_timestamp() AS valid FROM bookings WHERE id = $1',
+        [bookingId]
+      );
+      if (!holdCheck.rows[0].valid) {
         const error: any = new Error('The 10-minute hold for this pending booking has expired and cannot be rescheduled');
         error.statusCode = 409;
         throw error;
@@ -383,8 +425,14 @@ export async function rescheduleBooking(
 
     // Lock both slots in ascending ID order to prevent deadlocks.
     const orderedIds = [oldSlotId, newSlotId].sort((a, b) => a.localeCompare(b));
-    const lockedSlotsRes = await client.query<Slot>(
-      'SELECT id, provider_id, title, starts_at, ends_at, capacity, status FROM slots WHERE id IN ($1, $2) ORDER BY id ASC FOR UPDATE',
+    const lockedSlotsRes = await client.query<Slot & { provider_active: boolean }>(
+      `SELECT s.id, s.provider_id, s.title, s.starts_at, s.ends_at, s.capacity, s.status,
+              u.is_active AS provider_active
+       FROM slots s
+       JOIN providers p ON p.id = s.provider_id
+       JOIN users u ON u.id = p.user_id
+       WHERE s.id IN ($1, $2)
+       ORDER BY s.id ASC FOR UPDATE OF s`,
       [orderedIds[0], orderedIds[1]]
     );
 
@@ -394,154 +442,79 @@ export async function rescheduleBooking(
       error.statusCode = 404;
       throw error;
     }
-
-    if (targetSlot.status !== 'open') {
-      const error: any = new Error('The target slot is no longer open');
+    if (!targetSlot.provider_active || targetSlot.status !== 'open') {
+      const error: any = new Error('This provider or slot is unavailable');
       error.statusCode = 409;
       throw error;
     }
 
-    if (new Date(targetSlot.starts_at) <= new Date()) {
+    const startCheck = await client.query<{ valid: boolean }>(
+      'SELECT $1::timestamptz > clock_timestamp() AS valid',
+      [targetSlot.starts_at]
+    );
+    if (!startCheck.rows[0].valid) {
       const error: any = new Error('Cannot reschedule to a slot that has already started or is in the past');
       error.statusCode = 400;
       throw error;
     }
 
-    await client.query(
-      `UPDATE bookings
-       SET status = 'expired', updated_at = NOW()
-       WHERE slot_id = $1 AND customer_id = $2
-         AND status = 'pending' AND hold_expires_at <= NOW()`,
-      [newSlotId, customerId]
-    );
-
-    const existingOnTarget = await client.query(
-      `SELECT id FROM bookings 
-       WHERE slot_id = $1 AND customer_id = $2 
-         AND id != $3
-         AND (status = 'confirmed' OR (status = 'pending' AND hold_expires_at > NOW()))`,
-      [newSlotId, customerId, bookingId]
-    );
-
-    if (existingOnTarget.rowCount && existingOnTarget.rowCount > 0) {
-      const error: any = new Error('You already have an active booking on the target slot');
-      error.statusCode = 409;
-      throw error;
-    }
-
     // Only confirmed bookings and unexpired holds use capacity.
-    const targetActiveCountRes = await client.query<{ count: string }>(
-      `SELECT COUNT(*)::text as count 
-       FROM bookings 
-       WHERE slot_id = $1 
-         AND (status = 'confirmed' OR (status = 'pending' AND hold_expires_at > NOW()))`,
+    const activeCountRes = await client.query<{ count: string }>(
+      `SELECT COUNT(*)::text as count
+       FROM bookings
+       WHERE slot_id = $1
+         AND (status = 'confirmed' OR (status = 'pending' AND hold_expires_at > clock_timestamp()))`,
       [newSlotId]
     );
-    const targetActiveCount = parseInt(targetActiveCountRes.rows[0].count, 10);
 
-    if (targetActiveCount >= targetSlot.capacity) {
-      const error: any = new Error('The selected slot is full. Choose another available time.');
+    const activeCount = parseInt(activeCountRes.rows[0].count, 10);
+
+    if (activeCount >= targetSlot.capacity) {
+      const error: any = new Error('This slot has no remaining spots. Choose another time.');
       error.statusCode = 409;
       throw error;
     }
 
-    let updatedBookingRes;
-    if (booking.status === 'pending') {
-      updatedBookingRes = await client.query<Booking>(
-        `UPDATE bookings
-         SET slot_id = $1, hold_expires_at = NOW() + INTERVAL '10 minutes', updated_at = NOW()
-         WHERE id = $2
-         RETURNING id, slot_id, customer_id, status, hold_expires_at, created_at, updated_at`,
-        [newSlotId, bookingId]
-      );
-    } else {
-      updatedBookingRes = await client.query<Booking>(
-        `UPDATE bookings
-         SET slot_id = $1, updated_at = NOW()
-         WHERE id = $2
-         RETURNING id, slot_id, customer_id, status, hold_expires_at, created_at, updated_at`,
-        [newSlotId, bookingId]
-      );
-    }
+    validateTransition(booking.status, 'confirmed');
 
-    return {
-      booking: updatedBookingRes.rows[0],
-      newSlot: targetSlot,
-    };
+    const updatedRes = await client.query<Booking>(
+      `UPDATE bookings
+       SET slot_id = $1, status = 'confirmed', hold_expires_at = NULL, updated_at = clock_timestamp()
+       WHERE id = $2
+       RETURNING id, slot_id, customer_id, status, hold_expires_at, created_at, updated_at`,
+      [newSlotId, bookingId]
+    );
+
+    return { booking: updatedRes.rows[0], newSlot: targetSlot };
   });
 }
 
 export async function getCustomerBookings(customerId: string) {
-  const sql = `
-    SELECT 
-      b.id, b.slot_id, b.customer_id, b.status, b.hold_expires_at,
+  const res = await query(
+    `SELECT b.id, b.slot_id, b.customer_id, b.status, b.hold_expires_at,
       CASE WHEN b.status = 'pending' AND b.hold_expires_at IS NOT NULL
-        THEN GREATEST(0, FLOOR(EXTRACT(EPOCH FROM b.hold_expires_at - NOW())))::int
-        ELSE NULL
-      END AS hold_seconds_remaining,
+        THEN GREATEST(0, FLOOR(EXTRACT(EPOCH FROM b.hold_expires_at - clock_timestamp())))::int
+        ELSE NULL END AS hold_seconds_remaining,
       b.created_at, b.updated_at,
       s.title as slot_title, s.starts_at, s.ends_at, s.capacity, s.price_note, s.status as slot_status,
       p.id as provider_id, p.business_name, p.category, p.city
-    FROM bookings b
-    JOIN slots s ON b.slot_id = s.id
-    JOIN providers p ON s.provider_id = p.id
-    WHERE b.customer_id = $1
-    ORDER BY b.created_at DESC
-  `;
-  const res = await query(sql, [customerId]);
+    FROM bookings b JOIN slots s ON b.slot_id=s.id JOIN providers p ON s.provider_id=p.id
+    WHERE b.customer_id=$1 ORDER BY b.created_at DESC`,
+    [customerId]
+  );
   return res.rows;
 }
 
-export async function runExpirySweep(customPool = pool): Promise<{
-  expiredCount: number;
-  completedCount: number;
-}> {
-  // Expire elapsed holds before another customer can reuse the capacity.
-  const expireRes = await customPool.query(
-    `UPDATE bookings
-     SET status = 'expired', updated_at = NOW()
-     WHERE status = 'pending' AND hold_expires_at <= NOW()
-     RETURNING id`
-  );
-
-  const completeRes = await customPool.query(
-    `UPDATE bookings b
-     SET status = 'completed', updated_at = NOW()
-     FROM slots s
-     WHERE b.slot_id = s.id 
-       AND b.status = 'confirmed' 
-       AND s.ends_at <= NOW()
-     RETURNING b.id`
-  );
-
-  return {
-    expiredCount: expireRes.rowCount || 0,
-    completedCount: completeRes.rowCount || 0,
-  };
+export async function runExpirySweep(customPool = pool): Promise<{expiredCount:number;completedCount:number}> {
+  const expireRes = await customPool.query(`UPDATE bookings SET status='expired', updated_at=clock_timestamp() WHERE status='pending' AND hold_expires_at<=clock_timestamp() RETURNING id`);
+  const completeRes = await customPool.query(`UPDATE bookings b SET status='completed', updated_at=clock_timestamp() FROM slots s WHERE b.slot_id=s.id AND b.status='confirmed' AND s.ends_at<=clock_timestamp() RETURNING b.id`);
+  return {expiredCount:expireRes.rowCount||0,completedCount:completeRes.rowCount||0};
 }
 
-let intervalHandle: NodeJS.Timeout | null = null;
-
-export function startBackgroundExpiryJob(intervalMs = 60000) {
-  if (intervalHandle) return;
-
-  intervalHandle = setInterval(async () => {
-    try {
-      const stats = await runExpirySweep();
-      if (stats.expiredCount > 0 || stats.completedCount > 0) {
-        logInfo('booking_expiry_sweep', stats);
-      }
-    } catch (err) {
-      logError('booking_expiry_sweep_failed', err);
-    }
-  }, intervalMs);
-
-  logInfo('booking_expiry_worker_started', { intervalSeconds: intervalMs / 1000 });
+let intervalHandle: NodeJS.Timeout|null=null;
+export function startBackgroundExpiryJob(intervalMs=60000) {
+  if(intervalHandle)return;
+  intervalHandle=setInterval(async()=>{try{const stats=await runExpirySweep();if(stats.expiredCount>0||stats.completedCount>0)logInfo('booking_expiry_sweep',stats);}catch(err){logError('booking_expiry_sweep_failed',err);}},intervalMs);
+  logInfo('booking_expiry_worker_started',{intervalSeconds:intervalMs/1000});
 }
-
-export function stopBackgroundExpiryJob() {
-  if (intervalHandle) {
-    clearInterval(intervalHandle);
-    intervalHandle = null;
-  }
-}
+export function stopBackgroundExpiryJob(){if(intervalHandle){clearInterval(intervalHandle);intervalHandle=null;}}
