@@ -279,6 +279,7 @@ export const ProviderDashboardPage: React.FC = () => {
           <div className="space-y-3">
             {slots.map((slot) => {
               const isCancelled = slot.status === 'cancelled';
+              const isPast = new Date(slot.ends_at) <= new Date();
               return (
                 <div
                   key={slot.id}
@@ -294,10 +295,12 @@ export const ProviderDashboardPage: React.FC = () => {
                         className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${
                           isCancelled
                             ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-400'
+                            : isPast
+                            ? 'bg-stone-100 text-stone-600 border-stone-300 dark:bg-stone-800 dark:text-stone-300'
                             : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400'
                         }`}
                       >
-                        {slot.status}
+                        {isCancelled ? slot.status : isPast ? 'Past' : slot.status}
                       </span>
                       <span className="text-xs font-semibold text-stone-500 tabular-nums">
                         {formatDateTime(slot.starts_at)}
@@ -578,6 +581,7 @@ export const ProviderDashboardPage: React.FC = () => {
                 <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
                   {attendeesData?.bookings?.map((b: any) => {
                     const isConfirmed = b.status === 'confirmed';
+                    const hasStarted = new Date(viewingSlotAttendees.starts_at) <= new Date();
                     return (
                       <div
                         key={b.id}
@@ -602,13 +606,18 @@ export const ProviderDashboardPage: React.FC = () => {
                         </div>
 
                         {isConfirmed && (
-                          <button
-                            onClick={() => handleMarkCompleted(b.id)}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] shadow-sm flex items-center gap-1 transition-all"
-                          >
-                            <CheckCircle className="w-3.5 h-3.5" />
-                            <span>Mark Completed</span>
-                          </button>
+                          <div className="flex flex-col items-end gap-1">
+                            <button
+                              onClick={() => handleMarkCompleted(b.id)}
+                              disabled={!hasStarted}
+                              title={!hasStarted ? 'Available once the slot starts' : undefined}
+                              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:bg-stone-400 disabled:cursor-not-allowed text-white font-semibold text-[11px] shadow-sm flex items-center gap-1 transition-all"
+                            >
+                              <CheckCircle className="w-3.5 h-3.5" />
+                              <span>Mark Completed</span>
+                            </button>
+                            {!hasStarted && <span className="text-[10px] text-stone-500">Available once the slot starts</span>}
+                          </div>
                         )}
                       </div>
                     );
