@@ -1,5 +1,5 @@
-import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { LandingPage } from './pages/LandingPage';
 import { BrowseSlotsPage } from './pages/BrowseSlotsPage';
@@ -9,6 +9,26 @@ import { AdminPage } from './pages/AdminPage';
 import { LoginPage } from './pages/LoginPage';
 import { SignupPage } from './pages/SignupPage';
 import { useAuth } from './context/AuthContext';
+
+const pageTitles: Record<string, string> = {
+  '/': 'Daymark - Appointment booking',
+  '/slots': 'Browse slots - Daymark',
+  '/login': 'Sign in - Daymark',
+  '/signup': 'Create account - Daymark',
+  '/my-bookings': 'My appointments - Daymark',
+  '/provider': 'Provider dashboard - Daymark',
+  '/admin': 'Admin console - Daymark',
+};
+
+const NotFoundPage: React.FC = () => (
+  <section className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+    <h1 className="font-display text-4xl text-stone-900 dark:text-stone-100">Page not found</h1>
+    <p className="mt-3 text-sm text-stone-600 dark:text-stone-400">The page you requested does not exist.</p>
+    <Link to="/slots" className="inline-flex mt-6 min-h-11 items-center rounded-full bg-stone-900 px-5 text-sm font-semibold text-white dark:bg-stone-100 dark:text-stone-950">
+      Browse slots
+    </Link>
+  </section>
+);
 
 const ProtectedRoute: React.FC<{
   children: React.ReactNode;
@@ -36,6 +56,12 @@ const ProtectedRoute: React.FC<{
 };
 
 export const App: React.FC = () => {
+  const location = useLocation();
+
+  useEffect(() => {
+    document.title = pageTitles[location.pathname] ?? 'Page not found - Daymark';
+  }, [location.pathname]);
+
   return (
     <div className="min-h-screen flex flex-col bg-surface-50 dark:bg-surface-950 text-stone-900 dark:text-stone-100 transition-colors">
       <Navbar />
@@ -74,7 +100,7 @@ export const App: React.FC = () => {
             }
           />
 
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
 
@@ -82,9 +108,9 @@ export const App: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-stone-500 dark:text-stone-400">
           <div>
             <span className="font-display text-2xl text-stone-900 dark:text-stone-100">Daymark</span>
-            <p className="mt-1">Time set aside, without the back-and-forth.</p>
+            <p className="mt-1">Book and manage appointments in one place.</p>
           </div>
-          <p className="sm:text-right">Appointments for the parts of life that deserve a little planning.</p>
+          <p className="sm:text-right">Appointments for clinics, fitness, salons, and lessons.</p>
         </div>
       </footer>
     </div>

@@ -143,12 +143,11 @@ export const CustomerBookingsPage: React.FC = () => {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-8">
       <div>
-        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-700 dark:text-brand-400">Your plans</span>
         <h1 className="font-display text-5xl md:text-6xl text-stone-900 dark:text-stone-100 mt-1">
           My appointments
         </h1>
         <p className="text-stone-500 dark:text-stone-400 text-sm mt-1">
-          Review, confirm pending holds, cancel, or atomically reschedule your appointments.
+          Review appointments, confirm pending holds, or cancel and reschedule.
         </p>
       </div>
 
@@ -307,7 +306,7 @@ export const CustomerBookingsPage: React.FC = () => {
                   Reschedule Appointment
                 </h3>
                 <p className="text-xs text-stone-500 dark:text-stone-400">
-                  Atomic move: locks both slots in ascending ID order to prevent race conditions.
+                  Your booking moves only when the new slot is available.
                 </p>
               </div>
               <button

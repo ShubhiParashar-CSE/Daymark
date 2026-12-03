@@ -4,7 +4,7 @@ Daymark is an appointment booking app for small service providers. Providers pub
 
 ## Screenshots
 
-The screenshots show the current interface at desktop size.
+The screenshots show the current interface at 1440px wide. The booking hold is a viewport capture with its countdown running.
 
 | Page | Screenshot |
 | --- | --- |
@@ -40,7 +40,7 @@ FROM bookings
 WHERE slot_id = $1
   AND (
     status = 'confirmed'
-    OR (status = 'pending' AND hold_expires_at > NOW())
+    OR (status = 'pending' AND hold_expires_at > clock_timestamp())
   );
 ```
 
@@ -85,18 +85,18 @@ Open <http://localhost:5173>. The API listens on port 5000. `npm run seed` delet
 ## Running Tests
 
 Set `TEST_DATABASE_URL` in `.env` to a separate disposable PostgreSQL database. The test suite creates records in that database and runs migrations before tests.
-The server suite currently contains 49 tests. Signup and slot inputs are rejected when they exceed their documented limits.
+The server suite currently contains 51 tests. The concurrency regression runs with a five-connection pool and checks 50 simultaneous bookings. Signup and slot inputs are rejected when they exceed their documented limits.
 
 ```sh
 npm test
 npm run build
 ```
 
-Observed concurrency output from `npm test -- tests/concurrency.test.ts`:
+Observed concurrency output from the latest `npm test` run:
 
 ```json
-{"event":"concurrency_test","capacity":1,"requests":50,"successful":1,"conflicts":49,"otherStatuses":0,"durationMs":183,"conflictMessage":"This slot has no remaining spots. Choose another time."}
-{"event":"concurrency_test","capacity":5,"requests":50,"successful":5,"conflicts":45,"otherStatuses":0,"durationMs":170,"conflictMessage":"This slot has no remaining spots. Choose another time."}
+{"event":"concurrency_test","capacity":1,"requests":50,"successful":1,"conflicts":49,"otherStatuses":0,"durationMs":456,"conflictMessage":"This slot has no remaining spots. Choose another time."}
+{"event":"concurrency_test","capacity":5,"requests":50,"successful":5,"conflicts":45,"otherStatuses":0,"durationMs":481,"conflictMessage":"This slot has no remaining spots. Choose another time."}
 ```
 
 Elapsed times vary by machine; the request, success, and conflict counts are asserted by the tests.

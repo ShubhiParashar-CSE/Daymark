@@ -53,14 +53,14 @@ export const Navbar: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 w-full bg-surface-50/95 dark:bg-surface-950/95 border-b border-surface-200 dark:border-surface-800 transition-colors">
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-2 sm:gap-4">
         <Link to="/" className="flex items-center gap-2.5 group">
           <div className="flex flex-col">
             <span className="font-display text-[30px] leading-none text-stone-900 dark:text-stone-100 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
               Daymark
             </span>
-            <span className="text-[9px] uppercase tracking-[0.16em] text-stone-500 dark:text-stone-400 font-bold mt-1">
-              Appointments, considered
+            <span className="hidden sm:block text-[11px] text-stone-600 dark:text-stone-400 mt-1">
+              Find and book open times
             </span>
           </div>
         </Link>
@@ -102,7 +102,7 @@ export const Navbar: React.FC = () => {
               }`}
             >
               <LayoutDashboard className="w-4 h-4" />
-              <span>Provider Studio</span>
+              <span>Provider dashboard</span>
             </Link>
           )}
 
@@ -170,7 +170,7 @@ export const Navbar: React.FC = () => {
                 to="/signup"
                 className="px-5 py-2.5 text-sm font-semibold rounded-full bg-stone-900 hover:bg-stone-800 text-white dark:bg-stone-100 dark:text-stone-950 dark:hover:bg-stone-200 transition-all"
               >
-                Get Started
+                Sign up
               </Link>
             </div>
           )}

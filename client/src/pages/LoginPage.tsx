@@ -37,7 +37,6 @@ export const LoginPage: React.FC = () => {
       <div className="grid lg:grid-cols-2 overflow-hidden rounded-3xl border border-surface-200 dark:border-surface-800 bg-surface-100 dark:bg-surface-900">
       <div className="max-w-md w-full mx-auto p-6 sm:p-10 lg:p-12 space-y-8">
       <div className="space-y-2">
-        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-700 dark:text-brand-400">Account access</span>
         <h1 className="font-display text-5xl text-stone-900 dark:text-stone-100">Sign in</h1>
         <p className="text-sm text-stone-500 dark:text-stone-400">Enter the email and password for your account.</p>
       </div>
@@ -45,7 +44,7 @@ export const LoginPage: React.FC = () => {
       <div className="p-4 rounded-2xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 space-y-2.5">
         <div className="flex items-center gap-1.5 text-xs font-bold text-stone-700 dark:text-stone-300">
           <Sparkles className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
-          <span>Seeded accounts:</span>
+          <span>Demo accounts:</span>
         </div>
         <div className="flex flex-wrap gap-2 text-xs">
           <button
@@ -128,9 +127,9 @@ export const LoginPage: React.FC = () => {
       </p>
       </div>
       <aside className="hidden lg:flex flex-col justify-between min-h-[620px] bg-brand-100 dark:bg-[#292536] p-10 xl:p-14">
-        <div><p className="text-[10px] uppercase tracking-[0.16em] font-bold text-brand-700 dark:text-brand-300">Daymark</p><h2 className="font-display text-5xl leading-tight mt-4 max-w-sm">Make a little space for yourself.</h2><p className="text-sm text-stone-600 dark:text-stone-300 mt-4 max-w-sm">Your appointments and plans, gathered in one quiet place.</p></div>
+        <div><p className="font-display text-2xl text-stone-900 dark:text-stone-100">Daymark</p><h2 className="font-display text-5xl leading-tight mt-4 max-w-sm">Book appointments in one place.</h2><p className="text-sm text-stone-600 dark:text-stone-300 mt-4 max-w-sm">Manage upcoming appointments and pending holds from your account.</p></div>
         <div className="grid grid-cols-8 gap-2 max-w-[330px]" aria-hidden="true">{Array.from({ length: 48 }, (_, index) => <span key={index} className={`aspect-square rounded-md ${index % 11 === 0 || index % 13 === 0 ? 'bg-stone-900' : index % 5 === 0 ? 'bg-brand-500' : 'bg-white/80 dark:bg-white/10'}`} />)}</div>
-        <p className="text-xs text-stone-600 dark:text-stone-300">A good time, clearly kept.</p>
+        <p className="text-xs text-stone-600 dark:text-stone-300">Open times and clear booking status.</p>
       </aside>
       </div>
     </div>

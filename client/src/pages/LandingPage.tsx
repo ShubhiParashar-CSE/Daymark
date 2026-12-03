@@ -30,14 +30,14 @@ export const LandingPage: React.FC = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 md:pt-16">
         <div className="grid lg:grid-cols-[0.88fr_1.12fr] gap-10 lg:gap-16 items-center">
           <div className="space-y-7">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.14em] bg-brand-100 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/60">
-              <ShieldCheck className="w-3.5 h-3.5" /> Appointments, kept simple
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-brand-100 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/60">
+              <ShieldCheck className="w-3.5 h-3.5" /> Open appointment slots
             </div>
             <h1 className="font-display text-[58px] sm:text-[72px] leading-[0.98] text-stone-900 dark:text-stone-100">
-              Make time for <span className="italic text-brand-700 dark:text-brand-400">what matters.</span>
+              Book appointments in a few clicks.
             </h1>
             <p className="max-w-md text-base leading-7 text-stone-600 dark:text-stone-400">
-              Find a clinic visit, a training session, or a quiet hour at the salon. Choose a time with room and keep your plans in one place.
+              Choose an open time at a clinic, salon, fitness venue, or tutoring service. Check the details and book in one place.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 pt-1">
               <Link to="/slots" className="min-h-12 px-6 rounded-full bg-stone-900 hover:bg-stone-800 text-white dark:bg-stone-100 dark:text-stone-950 font-semibold text-sm flex items-center justify-center gap-2">
@@ -47,12 +47,12 @@ export const LandingPage: React.FC = () => {
                 List your business
               </Link>
             </div>
-            <p className="text-xs text-stone-500">A short hold gives you time to confirm before the spot returns to the schedule.</p>
+            <p className="text-xs text-stone-500">Each hold lasts 10 minutes. Unconfirmed times return to the schedule.</p>
           </div>
 
           <div className="relative rounded-[28px] bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 p-4 sm:p-6 shadow-[var(--shadow-soft)]">
             <div className="flex items-center justify-between px-1 pb-5">
-              <div><p className="text-[10px] uppercase tracking-[0.15em] font-bold text-stone-500">A little look ahead</p><h2 className="font-display text-3xl mt-1">Find your next opening</h2></div>
+              <div><h2 className="font-display text-3xl">Available appointments</h2></div>
               <Link to="/slots" aria-label="Browse all appointments" className="w-11 h-11 rounded-full bg-surface-200 dark:bg-surface-800 flex items-center justify-center"><ArrowRight className="w-4 h-4" /></Link>
             </div>
             <div className="grid grid-cols-7 gap-1.5 mb-4">
@@ -70,12 +70,12 @@ export const LandingPage: React.FC = () => {
                   </Link>
                 ))}
                 {!availableSlots.length && <div className="rounded-2xl bg-surface-50 dark:bg-surface-800 p-5 text-xs text-stone-500">No appointments have open spots right now.</div>}
-                <div className="flex items-center gap-2 rounded-2xl bg-stone-900 text-white dark:bg-black p-3.5"><Clock className="w-4 h-4 text-brand-300" /><p className="text-[11px]">A 10-minute hold while you confirm your plans.</p></div>
+                <div className="flex items-center gap-2 rounded-2xl bg-stone-900 text-white dark:bg-black p-3.5"><Clock className="w-4 h-4 text-brand-300" /><p className="text-[11px]">A 10-minute hold while you confirm the booking.</p></div>
               </div>
               <div className="rounded-2xl bg-[#17171c] p-4 text-white flex flex-col justify-between min-h-44">
-                <div><p className="text-[9px] font-bold tracking-[0.14em] text-white/55 uppercase">Capacity preview</p><p className="font-display text-xl mt-1">A few places left</p></div>
+                <div><p className="text-xs font-semibold text-white/80">Slot capacity</p><p className="font-display text-xl mt-1">Open spots</p></div>
                 <div className="grid grid-cols-6 gap-1.5 max-w-[190px]" aria-label="Illustration of available appointment capacity">{Array.from({ length: 18 }, (_, index) => <span key={index} className={`aspect-square rounded-[5px] ${index < 7 ? 'bg-white/90' : index < 11 ? 'bg-[#a79ddb]' : 'border border-white/30'}`} />)}</div>
-                <div className="flex items-center justify-between text-[10px] text-white/65"><span>Limited availability</span><MoveRight className="w-4 h-4" /></div>
+                <div className="flex items-center justify-between text-[10px] text-white/80"><span>Current availability</span><MoveRight className="w-4 h-4" /></div>
               </div>
             </div>
             {isLoading && <div className="absolute inset-x-6 top-[100px] h-[190px] rounded-2xl bg-surface-200/50 dark:bg-surface-700/40 animate-pulse pointer-events-none" />}
@@ -126,12 +126,12 @@ export const LandingPage: React.FC = () => {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {CATEGORIES.map((cat) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          {CATEGORIES.map((cat, index) => (
             <button
               key={cat.name}
               onClick={() => navigate(`/slots?category=${encodeURIComponent(cat.name)}`)}
-              className="p-5 text-left rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 hover:border-brand-300 hover:shadow-[var(--shadow-soft)] transition-all group flex flex-col justify-between min-h-44"
+              className={`p-5 text-left rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 hover:border-brand-300 hover:shadow-[var(--shadow-soft)] transition-all group flex flex-col justify-between min-h-44 ${index === 0 ? 'lg:col-span-2' : ''}`}
             >
               <div>
                 <span className="w-11 h-11 mb-4 rounded-2xl bg-brand-100 dark:bg-surface-800 text-brand-700 dark:text-brand-300 flex items-center justify-center"><cat.icon className="w-5 h-5" /></span>
@@ -154,22 +154,16 @@ export const LandingPage: React.FC = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="p-8 sm:p-10 rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 space-y-8">
           <div className="max-w-xl">
-            <span className="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">
-              A calmer way to book
-            </span>
             <h2 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100 mt-1">
-              Your time is held while you decide.
+              Slots that fill up stay accurate.
             </h2>
             <p className="text-stone-500 dark:text-stone-400 text-sm mt-2">
-              Each opening has a clear capacity. A temporary hold gives you ten minutes to confirm, and your bookings stay easy to find.
+              Each slot has a capacity limit. A 10-minute hold reserves a spot while you confirm. View and change bookings from My appointments.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-2">
             <div className="space-y-2">
-              <div className="w-9 h-9 rounded-lg bg-surface-200 dark:bg-surface-800 flex items-center justify-center text-stone-900 dark:text-stone-100 font-bold">
-                1
-              </div>
               <h3 className="font-bold text-stone-900 dark:text-stone-100 text-base">
                 No double-booking
               </h3>
@@ -179,9 +173,6 @@ export const LandingPage: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <div className="w-9 h-9 rounded-lg bg-surface-200 dark:bg-surface-800 flex items-center justify-center text-stone-900 dark:text-stone-100 font-bold">
-                2
-              </div>
               <h3 className="font-bold text-stone-900 dark:text-stone-100 text-base">
                 Ten-minute hold
               </h3>
@@ -191,9 +182,6 @@ export const LandingPage: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <div className="w-9 h-9 rounded-lg bg-surface-200 dark:bg-surface-800 flex items-center justify-center text-stone-900 dark:text-stone-100 font-bold">
-                3
-              </div>
               <h3 className="font-bold text-stone-900 dark:text-stone-100 text-base">
                 Easy rescheduling
               </h3>
@@ -201,10 +189,15 @@ export const LandingPage: React.FC = () => {
                 Plans change. Move an upcoming booking to another available time from your bookings list.
               </p>
             </div>
-            <div className="space-y-2">
-              <div className="w-9 h-9 rounded-lg bg-surface-200 dark:bg-surface-800 flex items-center justify-center text-stone-900 dark:text-stone-100"><Building2 className="w-4 h-4" /></div>
-              <h3 className="font-bold text-stone-900 dark:text-stone-100 text-base">Provider schedule</h3>
-              <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">A clear view of upcoming sessions, remaining capacity, and attendee lists.</p>
+            <div className="space-y-3 border-l border-surface-300 pl-4 dark:border-surface-700">
+              <h3 className="font-bold text-stone-900 dark:text-stone-100 text-base">Open now</h3>
+              {availableSlots.slice(0, 2).map((slot: any) => (
+                <Link key={slot.id} to="/slots" className="block border-b border-surface-200 pb-2 text-xs hover:text-brand-700 dark:border-surface-800 dark:hover:text-brand-300">
+                  <span className="block font-semibold">{slot.title}</span>
+                  <span className="mt-1 block text-stone-600 dark:text-stone-400">{formatSlotDateTime(slot.starts_at)}</span>
+                </Link>
+              ))}
+              {!availableSlots.length && <p className="text-xs text-stone-600 dark:text-stone-400">No open slots right now.</p>}
             </div>
           </div>
         </div>

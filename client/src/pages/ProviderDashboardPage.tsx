@@ -181,9 +181,6 @@ export const ProviderDashboardPage: React.FC = () => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-10">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">
-            Provider Studio
-          </span>
           <h1 className="font-display text-5xl md:text-6xl text-stone-900 dark:text-stone-100">
             {provider?.business_name || 'Business Dashboard'}
           </h1>
@@ -222,7 +219,7 @@ export const ProviderDashboardPage: React.FC = () => {
             <span className="text-xs font-bold uppercase tracking-wider">Today's Appointments</span>
             <Clock className="w-4 h-4 text-emerald-600" />
           </div>
-          <p className="text-3xl font-extrabold text-stone-900 dark:text-stone-100 tabular-nums">
+          <p className="text-3xl font-bold text-stone-900 dark:text-stone-100 tabular-nums">
             {metrics.todayBookingsCount}
           </p>
         </div>
@@ -232,7 +229,7 @@ export const ProviderDashboardPage: React.FC = () => {
             <span className="text-xs font-bold uppercase tracking-wider">Total Active Bookings</span>
             <Users className="w-4 h-4 text-amber-600" />
           </div>
-          <p className="text-3xl font-extrabold text-stone-900 dark:text-stone-100 tabular-nums">
+          <p className="text-3xl font-bold text-stone-900 dark:text-stone-100 tabular-nums">
             {metrics.totalActiveBookingsCount}
           </p>
         </div>
@@ -242,7 +239,7 @@ export const ProviderDashboardPage: React.FC = () => {
             <span className="text-xs font-bold uppercase tracking-wider">Fill Rate</span>
             <Users className="w-4 h-4 text-brand-700 dark:text-brand-300" />
           </div>
-          <p className="text-3xl font-extrabold text-stone-900 dark:text-stone-100 tabular-nums">{fillRate}%</p>
+          <p className="text-3xl font-bold text-stone-900 dark:text-stone-100 tabular-nums">{fillRate}%</p>
         </div>
       </div>
 

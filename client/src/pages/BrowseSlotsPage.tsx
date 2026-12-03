@@ -189,12 +189,11 @@ export const BrowseSlotsPage: React.FC = () => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-7">
       <div className="space-y-6">
         <div>
-          <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-700 dark:text-brand-400">Find a time</span>
           <h1 className="font-display text-5xl md:text-6xl text-stone-900 dark:text-stone-100 mt-1">
-            Make room for it.
+            Find an appointment.
           </h1>
           <p className="text-stone-500 dark:text-stone-400 text-sm mt-1">
-            Browse appointments and sessions with room available.
+            Search open appointments by date, city, category, or provider.
           </p>
         </div>
 
@@ -235,7 +234,7 @@ export const BrowseSlotsPage: React.FC = () => {
                   setSearchQuery(e.target.value);
                   setPage(1);
                 }}
-                      className="w-full min-h-11 pl-10 pr-4 py-2 text-sm rounded-full bg-surface-50 dark:bg-surface-850 border border-surface-200 dark:border-surface-700 text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-brand-600/50"
+                      className="w-full min-h-11 pl-10 pr-4 py-2 text-sm rounded-xl bg-surface-50 dark:bg-surface-850 border border-surface-200 dark:border-surface-700 text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-brand-600/50"
               />
             </div>
 

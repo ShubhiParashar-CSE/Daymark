@@ -1,12 +1,20 @@
 import { chromium } from '@playwright/test';
 
-const baseURL = 'http://localhost:5173';
+const baseURL = process.env.BASE_URL || 'http://localhost:5173';
 
 async function waitForToastsGone(page: import('@playwright/test').Page) {
   await page.waitForFunction(
     () => document.querySelectorAll('div[role="status"], div[role="alert"]').length === 0,
     undefined,
     { timeout: 10000 }
+  );
+}
+
+async function waitForLoadingGone(page: import('@playwright/test').Page) {
+  await page.waitForFunction(
+    () => document.querySelectorAll('.animate-pulse').length === 0,
+    undefined,
+    { timeout: 15000 }
   );
 }
 
@@ -24,11 +32,14 @@ async function main() {
   const page = await context.newPage();
 
   await page.goto(baseURL);
+  await page.waitForLoadState('networkidle');
+  await waitForLoadingGone(page);
   await waitForToastsGone(page);
   await page.screenshot({ path: 'docs/screenshots/landing.png', fullPage: true });
 
   await login(page, 'rhea@example.com', 'password123');
   await page.waitForLoadState('networkidle');
+  await waitForLoadingGone(page);
   await waitForToastsGone(page);
   await page.screenshot({ path: 'docs/screenshots/browse.png', fullPage: true });
 
@@ -42,6 +53,7 @@ async function main() {
   if (!nextCountdownText || nextCountdownText === countdownText || /expired/i.test(nextCountdownText)) {
     throw new Error(`Hold countdown did not run: ${countdownText} -> ${nextCountdownText}`);
   }
+  await waitForLoadingGone(page);
   await waitForToastsGone(page);
   await page.screenshot({ path: 'docs/screenshots/booking-hold.png', fullPage: false });
 
@@ -50,6 +62,7 @@ async function main() {
   await page.waitForTimeout(500);
   await page.goto(`${baseURL}/my-bookings`);
   await page.waitForLoadState('networkidle');
+  await waitForLoadingGone(page);
   await waitForToastsGone(page);
   await page.screenshot({ path: 'docs/screenshots/my-bookings.png', fullPage: true });
 
@@ -60,6 +73,7 @@ async function main() {
   await page.waitForURL(/\/slots$/);
   await page.goto(`${baseURL}/provider`);
   await page.waitForLoadState('networkidle');
+  await waitForLoadingGone(page);
   await waitForToastsGone(page);
   await page.screenshot({ path: 'docs/screenshots/provider-dashboard.png', fullPage: true });
 

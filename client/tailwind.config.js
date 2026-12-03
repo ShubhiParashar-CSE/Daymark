@@ -40,13 +40,13 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['"DM Sans"', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['"Instrument Serif"', 'Georgia', 'serif'],
+        sans: ['"Onest"', '"Helvetica Neue"', 'Arial', 'sans-serif'],
+        display: ['"Onest"', '"Helvetica Neue"', 'Arial', 'sans-serif'],
       },
       borderRadius: {
         xl: '12px',
-        '2xl': '20px',
-        '3xl': '28px',
+        '2xl': '16px',
+        '3xl': '16px',
         pill: '9999px',
       },
     },

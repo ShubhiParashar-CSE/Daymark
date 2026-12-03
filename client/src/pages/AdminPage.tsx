@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../api/client';
 import { useToast } from '../context/ToastContext';
-import { ShieldCheck, Users, Building2, Calendar, Search, X } from 'lucide-react';
+import { Users, Building2, Calendar, Search, X } from 'lucide-react';
 
 export const AdminPage: React.FC = () => {
   const { showToast } = useToast();
@@ -38,12 +38,8 @@ export const AdminPage: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-8">
       <div>
-        <div className="flex items-center gap-2 text-brand-600 dark:text-brand-400">
-          <ShieldCheck className="w-5 h-5" />
-          <span className="text-xs font-bold uppercase tracking-wider">Administration</span>
-        </div>
         <h1 className="font-display text-5xl md:text-6xl text-stone-900 dark:text-stone-100 mt-1">
-          Platform overview
+          Users, providers, and bookings
         </h1>
         <p className="text-stone-500 dark:text-stone-400 text-sm mt-1">
           Audit users, provider directories, and global platform bookings.
@@ -262,7 +258,7 @@ export const AdminPage: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" role="presentation">
           <section role="dialog" aria-modal="true" aria-labelledby="user-toggle-title" className="w-full max-w-md rounded-3xl border border-surface-200 bg-surface-100 p-6 shadow-[var(--shadow-soft)] dark:border-surface-800 dark:bg-surface-900">
             <div className="flex items-start justify-between gap-4">
-              <div><p className="text-[10px] font-bold uppercase tracking-[0.14em] text-brand-700 dark:text-brand-400">Account access</p><h2 id="user-toggle-title" className="font-display text-3xl mt-1">{pendingToggle.isActive ? 'Deactivate this account?' : 'Reactivate this account?'}</h2></div>
+              <div><h2 id="user-toggle-title" className="font-display text-3xl">{pendingToggle.isActive ? 'Deactivate this account?' : 'Reactivate this account?'}</h2></div>
               <button type="button" aria-label="Close confirmation" onClick={() => setPendingToggle(null)} className="w-11 h-11 rounded-full text-stone-500 hover:bg-surface-200 dark:hover:bg-surface-800"><X className="w-4 h-4 mx-auto" /></button>
             </div>
             <p className="text-sm text-stone-600 dark:text-stone-400 mt-4">{pendingToggle.name} will {pendingToggle.isActive ? 'no longer be able to sign in' : 'be able to sign in again'}.</p>
