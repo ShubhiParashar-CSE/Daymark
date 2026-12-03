@@ -41,9 +41,17 @@ async function main() {
   await page.waitForLoadState('networkidle');
   await waitForLoadingGone(page);
   await waitForToastsGone(page);
+
+  const firstAvailableChip = page.locator('[role="radiogroup"] [role="radio"]:not([disabled])').first();
+  await firstAvailableChip.waitFor();
+  await firstAvailableChip.click();
+  const checkedAttr = await firstAvailableChip.getAttribute('aria-checked');
+  if (checkedAttr !== 'true') {
+    throw new Error(`Expected clicked time chip to have aria-checked="true", got ${checkedAttr}`);
+  }
   await page.screenshot({ path: 'docs/screenshots/browse.png', fullPage: true });
 
-  await page.getByRole('button', { name: /Hold this slot/i }).first().click();
+  await page.getByRole('button', { name: /Hold this slot/i }).click();
   await page.getByText('Temporary Hold Active').waitFor();
   const countdown = page.locator('[role="timer"] strong');
   const countdownText = await countdown.textContent();
@@ -66,11 +74,7 @@ async function main() {
   await waitForToastsGone(page);
   await page.screenshot({ path: 'docs/screenshots/my-bookings.png', fullPage: true });
 
-  await page.goto(`${baseURL}/login`);
-  await page.getByPlaceholder('you@domain.com').fill('meera@raintreeclinic.in');
-  await page.getByPlaceholder('••••••••').fill('password123');
-  await page.getByRole('button', { name: 'Sign In' }).click();
-  await page.waitForURL(/\/slots$/);
+  await login(page, 'meera@raintreeclinic.in', 'password123');
   await page.goto(`${baseURL}/provider`);
   await page.waitForLoadState('networkidle');
   await waitForLoadingGone(page);
