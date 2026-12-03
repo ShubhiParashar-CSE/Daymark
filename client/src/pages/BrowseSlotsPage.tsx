@@ -34,6 +34,28 @@ interface SlotItem {
   city: string;
 }
 
+interface SlotGroup {
+  groupKey: string;
+  dayKey: string;
+  dayLabel: string;
+  provider_id: string;
+  title: string;
+  business_name: string;
+  category: string;
+  city: string;
+  price_note: string | null;
+  slots: SlotItem[];
+}
+
+const GROUPS_PER_PAGE = 12;
+const SLOTS_FETCH_LIMIT = 50;
+const MAX_FETCH_PAGES = 10;
+
+function getLocalDayKey(dateStr: string): string {
+  const date = new Date(dateStr);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
 const CATEGORIES = [
   'All',
   'Health & Medical',
@@ -56,7 +78,8 @@ export const BrowseSlotsPage: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
-  const [selectedSlot, setSelectedSlot] = useState<SlotItem | null>(null);
+  const [selectedGroupKey, setSelectedGroupKey] = useState<string | null>(null);
+  const [selectedSlotByGroup, setSelectedSlotByGroup] = useState<Record<string, string>>({});
 
   const [activeSlot, setActiveSlot] = useState<SlotItem | null>(null);
   const [isBooking, setIsBooking] = useState(false);
@@ -66,27 +89,99 @@ export const BrowseSlotsPage: React.FC = () => {
   const [slotConflictMessage, setSlotConflictMessage] = useState('');
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['slots', selectedCategory, selectedCity, selectedDate, searchQuery, page],
+    queryKey: ['slots', selectedCategory, selectedCity, selectedDate, searchQuery],
     queryFn: async () => {
-      const params = new URLSearchParams();
-      if (selectedCategory !== 'All') params.append('category', selectedCategory);
-      if (selectedCity !== 'All Cities') params.append('city', selectedCity);
-      if (selectedDate) params.append('date', selectedDate);
-      if (searchQuery.trim()) params.append('search', searchQuery.trim());
-      params.append('page', String(page));
-      params.append('limit', '12');
+      const fetchPage = async (pageNum: number) => {
+        const params = new URLSearchParams();
+        if (selectedCategory !== 'All') params.append('category', selectedCategory);
+        if (selectedCity !== 'All Cities') params.append('city', selectedCity);
+        if (selectedDate) params.append('date', selectedDate);
+        if (searchQuery.trim()) params.append('search', searchQuery.trim());
+        params.append('page', String(pageNum));
+        params.append('limit', String(SLOTS_FETCH_LIMIT));
 
-      return apiRequest<{
-        slots: SlotItem[];
-        pagination: { total: number; page: number; totalPages: number };
-      }>(`/slots?${params.toString()}`);
+        return apiRequest<{
+          slots: SlotItem[];
+          pagination: { total: number; page: number; totalPages: number };
+        }>(`/slots?${params.toString()}`);
+      };
+
+      const firstPage = await fetchPage(1);
+      const totalPages = Math.min(firstPage.pagination.totalPages || 1, MAX_FETCH_PAGES);
+      if (totalPages <= 1) {
+        return firstPage;
+      }
+
+      const remainingPages = await Promise.all(
+        Array.from({ length: totalPages - 1 }, (_, idx) => fetchPage(idx + 2))
+      );
+
+      return {
+        slots: [
+          ...firstPage.slots,
+          ...remainingPages.flatMap((res) => res.slots),
+        ],
+        pagination: firstPage.pagination,
+      };
     },
   });
 
   const slots = data?.slots || [];
-  const summarySlot = selectedSlot && slots.some((slot) => slot.id === selectedSlot.id)
-    ? selectedSlot
-    : slots.find((slot) => slot.remaining_spots > 0) || slots[0];
+
+  const allGroups: SlotGroup[] = (() => {
+    const groupsByKey = new Map<string, SlotGroup>();
+    for (const slot of slots) {
+      const dateObj = new Date(slot.starts_at);
+      const dayKey = getLocalDayKey(slot.starts_at);
+      const dayLabel = dateObj.toLocaleDateString('en-IN', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      });
+      const groupKey = `${dayKey}::${slot.provider_id}::${slot.title}`;
+      const existing = groupsByKey.get(groupKey);
+      if (existing) {
+        existing.slots.push(slot);
+      } else {
+        groupsByKey.set(groupKey, {
+          groupKey,
+          dayKey,
+          dayLabel,
+          provider_id: slot.provider_id,
+          title: slot.title,
+          business_name: slot.business_name,
+          category: slot.category,
+          city: slot.city,
+          price_note: slot.price_note,
+          slots: [slot],
+        });
+      }
+    }
+    return Array.from(groupsByKey.values());
+  })();
+
+  const totalPages = Math.max(1, Math.ceil(allGroups.length / GROUPS_PER_PAGE));
+  const currentPage = Math.min(page, totalPages);
+  const paginatedGroups = allGroups.slice(
+    (currentPage - 1) * GROUPS_PER_PAGE,
+    currentPage * GROUPS_PER_PAGE
+  );
+
+  const getGroupActiveSlot = (group: SlotGroup): SlotItem => {
+    const selectedId = selectedSlotByGroup[group.groupKey];
+    if (selectedId) {
+      const chosen = group.slots.find((slot) => slot.id === selectedId && slot.remaining_spots > 0);
+      if (chosen) return chosen;
+    }
+    return group.slots.find((slot) => slot.remaining_spots > 0) || group.slots[0];
+  };
+
+  const summaryGroup =
+    paginatedGroups.find((group) => group.groupKey === selectedGroupKey) ||
+    paginatedGroups.find((group) => group.slots.some((slot) => slot.remaining_spots > 0)) ||
+    paginatedGroups[0];
+  const summarySlot = summaryGroup ? getGroupActiveSlot(summaryGroup) : undefined;
 
   const dateStrip = Array.from({ length: 14 }, (_, index) => {
     const date = new Date();
@@ -100,18 +195,56 @@ export const BrowseSlotsPage: React.FC = () => {
     return { date, key, count };
   });
 
-  const groupedSlots = slots.reduce((acc, slot) => {
-    const dateObj = new Date(slot.starts_at);
-    const dayKey = dateObj.toLocaleDateString('en-IN', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
-    if (!acc[dayKey]) acc[dayKey] = [];
-    acc[dayKey].push(slot);
+  const groupedDays = paginatedGroups.reduce((acc, group) => {
+    const existingDay = acc.find((day) => day.dayKey === group.dayKey);
+    if (existingDay) {
+      existingDay.groups.push(group);
+      existingDay.slotCount += group.slots.length;
+    } else {
+      acc.push({
+        dayKey: group.dayKey,
+        dayLabel: group.dayLabel,
+        groups: [group],
+        slotCount: group.slots.length,
+      });
+    }
     return acc;
-  }, {} as Record<string, SlotItem[]>);
+  }, [] as Array<{ dayKey: string; dayLabel: string; groups: SlotGroup[]; slotCount: number }>);
+
+  const handleSelectChip = (group: SlotGroup, slot: SlotItem) => {
+    if (slot.remaining_spots <= 0) return;
+    setSelectedSlotByGroup((prev) => ({ ...prev, [group.groupKey]: slot.id }));
+    setSelectedGroupKey(group.groupKey);
+  };
+
+  const handleChipKeyDown = (
+    e: React.KeyboardEvent<HTMLDivElement>,
+    group: SlotGroup,
+    currentSlotId: string
+  ) => {
+    const availableSlots = group.slots.filter((slot) => slot.remaining_spots > 0);
+    if (availableSlots.length === 0) return;
+
+    const currentIndex = availableSlots.findIndex((slot) => slot.id === currentSlotId);
+    let nextIndex = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      nextIndex = currentIndex >= 0 ? (currentIndex + 1) % availableSlots.length : 0;
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      nextIndex = currentIndex >= 0
+        ? (currentIndex - 1 + availableSlots.length) % availableSlots.length
+        : availableSlots.length - 1;
+    }
+
+    if (nextIndex >= 0) {
+      e.preventDefault();
+      const targetSlot = availableSlots[nextIndex];
+      handleSelectChip(group, targetSlot);
+      const targetButton = e.currentTarget.querySelector<HTMLButtonElement>(
+        `[data-slot-id="${targetSlot.id}"]`
+      );
+      targetButton?.focus();
+    }
+  };
 
   const handleStartBooking = async (slot: SlotItem) => {
     if (!user) {
@@ -169,6 +302,14 @@ export const BrowseSlotsPage: React.FC = () => {
     } finally {
       setIsConfirming(false);
     }
+  };
+
+  const formatTimeChip = (startStr: string) => {
+    return new Date(startStr).toLocaleTimeString('en-IN', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
   };
 
   const formatTimeRange = (startStr: string, endStr: string) => {
@@ -366,73 +507,124 @@ export const BrowseSlotsPage: React.FC = () => {
 
       {!isLoading && !isError && slots.length > 0 && (
         <div className="grid lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start pb-64 lg:pb-0">
-        <div className="space-y-10">
-          {Object.entries(groupedSlots).map(([dayLabel, daySlots]) => (
-            <div key={dayLabel} className="space-y-4">
+        <div className="space-y-10 min-w-0">
+          {groupedDays.map(({ dayKey, dayLabel, groups, slotCount }) => (
+            <div key={dayKey} className="space-y-4">
               <div className="flex items-center gap-3">
                 <span className="w-2.5 h-2.5 rounded-full bg-brand-600" />
                 <h2 className="text-lg font-bold text-stone-900 dark:text-stone-100 tracking-tight">
                   {dayLabel}
                 </h2>
                 <span className="text-xs font-medium text-stone-400 dark:text-stone-500">
-                  ({daySlots.length} slot{daySlots.length === 1 ? '' : 's'})
+                  ({slotCount} slot{slotCount === 1 ? '' : 's'})
                 </span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4">
-                {daySlots.map((slot) => {
-                  const isFull = slot.remaining_spots <= 0;
+                {groups.map((group) => {
+                  const groupActiveSlot = getGroupActiveSlot(group);
+                  const isCardSelected = summaryGroup?.groupKey === group.groupKey;
+                  const isGroupFull = groupActiveSlot.remaining_spots <= 0;
+
                   return (
                     <div
-                      key={slot.id}
-                      className={`p-5 rounded-3xl bg-surface-100 dark:bg-surface-900 border flex flex-col justify-between space-y-4 transition-all ${summarySlot?.id === slot.id ? 'border-brand-300 dark:border-brand-500' : 'border-surface-200 dark:border-surface-800'} hover:border-brand-300 dark:hover:border-brand-500 ${isFull ? 'opacity-65' : ''}`}
+                      key={group.groupKey}
+                      onClick={() => setSelectedGroupKey(group.groupKey)}
+                      className={`min-w-0 p-5 rounded-3xl bg-surface-100 dark:bg-surface-900 border flex flex-col justify-between space-y-4 transition-all cursor-pointer ${isCardSelected ? 'border-brand-300 dark:border-brand-500' : 'border-surface-200 dark:border-surface-800'} hover:border-brand-300 dark:hover:border-brand-500 ${isGroupFull ? 'opacity-65' : ''}`}
                     >
-                      <div className="space-y-2">
+                      <div className="space-y-3">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-200 dark:bg-surface-800 text-xs font-bold text-stone-800 dark:text-stone-200 tabular-nums">
-                            <Clock className="w-3.5 h-3.5 text-stone-500" />
-                            {formatTimeRange(slot.starts_at, slot.ends_at)}
-                          </span>
                           <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400">
-                            {slot.category}
+                            {group.category}
+                          </span>
+                          <span className="text-[11px] font-medium text-stone-500 dark:text-stone-400 tabular-nums">
+                            {group.slots.length} {group.slots.length === 1 ? 'time' : 'times'}
                           </span>
                         </div>
 
-                        <button type="button" aria-pressed={summarySlot?.id === slot.id} onClick={() => setSelectedSlot(slot)} className="min-h-8 text-left font-bold text-base text-stone-900 dark:text-stone-100 leading-snug focus-visible:outline-offset-2">
-                          {slot.title}
+                        <button
+                          type="button"
+                          aria-pressed={isCardSelected}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedGroupKey(group.groupKey);
+                          }}
+                          className="min-h-8 text-left font-bold text-base text-stone-900 dark:text-stone-100 leading-snug focus-visible:outline-offset-2"
+                        >
+                          {group.title}
                         </button>
 
-                        <div className="flex items-center gap-1.5 text-xs text-stone-600 dark:text-stone-400">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-stone-600 dark:text-stone-400">
                           <span className="font-medium text-stone-900 dark:text-stone-200">
-                            {slot.business_name}
+                            {group.business_name}
                           </span>
                           <span>•</span>
                           <span className="inline-flex items-center gap-1">
                             <MapPin className="w-3 h-3 text-stone-400" />
-                            {slot.city}
+                            {group.city}
                           </span>
                         </div>
 
-                        {slot.price_note && (
+                        {group.price_note && (
                           <p className="text-xs text-stone-500 dark:text-stone-400 italic">
-                            {slot.price_note}
+                            {group.price_note}
                           </p>
                         )}
+
+                        <div
+                          role="radiogroup"
+                          aria-label={`Available times for ${group.title}`}
+                          onKeyDown={(e) => handleChipKeyDown(e, group, groupActiveSlot.id)}
+                          className="flex flex-wrap gap-2 pt-1"
+                        >
+                          {group.slots.map((slot) => {
+                            const isChipFull = slot.remaining_spots <= 0;
+                            const isChipSelected = !isChipFull && groupActiveSlot.id === slot.id;
+                            return (
+                              <button
+                                key={slot.id}
+                                type="button"
+                                role="radio"
+                                data-slot-id={slot.id}
+                                aria-checked={isChipSelected}
+                                disabled={isChipFull}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleSelectChip(group, slot);
+                                }}
+                                className={`px-3 py-1.5 rounded-full border text-xs font-semibold tabular-nums transition-colors ${
+                                  isChipFull
+                                    ? 'border-surface-200 bg-surface-200/70 text-stone-400 opacity-55 cursor-not-allowed dark:border-surface-800 dark:bg-surface-800/70 dark:text-stone-500'
+                                    : isChipSelected
+                                    ? 'border-brand-600 bg-brand-100 text-stone-900 dark:border-brand-400 dark:bg-brand-100 dark:text-stone-100'
+                                    : 'border-surface-200 bg-surface-50 text-stone-700 hover:border-brand-300 dark:border-surface-700 dark:bg-surface-850 dark:text-stone-200 dark:hover:border-brand-400'
+                                }`}
+                              >
+                                {formatTimeChip(slot.starts_at)} - {isChipFull ? 'Full' : `${slot.remaining_spots} left`}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
 
                       <div className="space-y-3 pt-2 border-t border-surface-200/80 dark:border-surface-800/80">
                         <CapacityBar
-                          capacity={slot.capacity}
-                          remainingSpots={slot.remaining_spots}
+                          capacity={groupActiveSlot.capacity}
+                          remainingSpots={groupActiveSlot.remaining_spots}
                         />
 
-                        {isFull ? (
+                        {isGroupFull ? (
                           <span className="block w-full py-2.5 px-4 rounded-xl bg-stone-200 dark:bg-surface-800 text-stone-400 dark:text-stone-600 text-center font-semibold text-xs">
                             Fully Booked
                           </span>
                         ) : isCustomer ? (
                           <button
-                            onClick={() => handleStartBooking(slot)}
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedGroupKey(group.groupKey);
+                              handleStartBooking(groupActiveSlot);
+                            }}
                             className="w-full py-2.5 px-4 rounded-xl bg-stone-900 hover:bg-stone-800 text-white dark:bg-stone-100 dark:text-stone-950 dark:hover:bg-stone-200 font-semibold text-xs transition-all flex items-center justify-center gap-1.5"
                           >
                             <span>Book Slot</span>
@@ -442,7 +634,11 @@ export const BrowseSlotsPage: React.FC = () => {
                           <span className="block w-full py-2.5 text-center text-xs text-stone-500 dark:text-stone-400">View only</span>
                         ) : (
                           <button
-                            onClick={() => navigate('/login')}
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate('/login');
+                            }}
                             className="w-full py-2.5 text-center text-xs font-semibold text-stone-600 dark:text-stone-300 hover:text-brand-700 dark:hover:text-brand-300"
                           >
                             Log in to book
@@ -492,21 +688,23 @@ export const BrowseSlotsPage: React.FC = () => {
         </div>
       )}
 
-      {data?.pagination && data.pagination.totalPages > 1 && (
+      {!isLoading && !isError && totalPages > 1 && (
         <div className="flex items-center justify-center gap-2 pt-6">
           <button
-            disabled={page <= 1}
+            type="button"
+            disabled={currentPage <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             className="px-3 py-1.5 rounded-lg border border-surface-200 dark:border-surface-800 text-xs font-semibold disabled:opacity-40"
           >
             Previous
           </button>
           <span className="text-xs font-medium text-stone-500">
-            Page {page} of {data.pagination.totalPages}
+            Page {currentPage} of {totalPages}
           </span>
           <button
-            disabled={page >= data.pagination.totalPages}
-            onClick={() => setPage((p) => p + 1)}
+            type="button"
+            disabled={currentPage >= totalPages}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             className="px-3 py-1.5 rounded-lg border border-surface-200 dark:border-surface-800 text-xs font-semibold disabled:opacity-40"
           >
             Next
