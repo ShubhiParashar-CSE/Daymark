@@ -159,6 +159,14 @@ export async function createBooking(customerId: string, slotId: string): Promise
       throw error;
     }
 
+    await client.query(
+      `UPDATE bookings
+       SET status = 'expired', updated_at = clock_timestamp()
+       WHERE slot_id = $1 AND customer_id = $2
+         AND status = 'pending' AND hold_expires_at <= clock_timestamp()`,
+      [slotId, customerId]
+    );
+
     const slot = slotRes.rows[0];
 
     if (slot.status !== 'open') {

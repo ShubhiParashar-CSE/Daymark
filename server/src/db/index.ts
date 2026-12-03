@@ -4,11 +4,17 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const connectionString = process.env.DATABASE_URL;
+const configuredPoolMax = Number(process.env.DB_POOL_MAX);
+const poolOptions = {
+  max: Number.isInteger(configuredPoolMax) && configuredPoolMax > 0 ? configuredPoolMax : 10,
+  connectionTimeoutMillis: 5000,
+};
 
 export const pool = new Pool(
   connectionString
-    ? { connectionString }
+    ? { ...poolOptions, connectionString }
     : {
+        ...poolOptions,
         host: process.env.PGHOST || '/tmp',
         port: Number(process.env.PGPORT) || 5433,
         user: process.env.PGUSER || 'postgres',

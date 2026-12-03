@@ -279,7 +279,7 @@ describe('Booking Lifecycle, Expiry, Reschedule & Permissions', () => {
       .send({ new_slot_id: slotB });
 
     expect(reschRes.status).toBe(409);
-    expect(reschRes.body.message).toContain('selected slot is full');
+    expect(reschRes.body.message).toContain('no remaining spots');
 
     const checkRes = await query('SELECT slot_id, status FROM bookings WHERE id = $1', [bookingId]);
     expect(checkRes.rows[0].slot_id).toBe(slotA);
@@ -432,7 +432,7 @@ describe('Booking Lifecycle, Expiry, Reschedule & Permissions', () => {
     expect(state.rows[0].status).toBe('expired');
   });
 
-  it('Reschedule: expired pending hold is rejected with 409', async () => {
+  it('Reschedule: database-expired pending hold is rejected with 409 and remains unchanged', async () => {
     const sourceRes = await query(
       `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)
        VALUES ($1, 'Expired Reschedule Source', NOW() + INTERVAL '3 days', NOW() + INTERVAL '3 days 1 hour', 1, 'open')
@@ -452,7 +452,7 @@ describe('Booking Lifecycle, Expiry, Reschedule & Permissions', () => {
       .send({ slot_id: sourceRes.rows[0].id });
 
     await query(
-      `UPDATE bookings SET hold_expires_at = NOW() - INTERVAL '1 minute' WHERE id = $1`,
+      `UPDATE bookings SET hold_expires_at = clock_timestamp() - INTERVAL '1 minute' WHERE id = $1`,
       [bookingRes.body.booking.id]
     );
 
@@ -463,6 +463,68 @@ describe('Booking Lifecycle, Expiry, Reschedule & Permissions', () => {
 
     expect(rescheduleRes.status).toBe(409);
     expect(rescheduleRes.body.message).toContain('expired');
+    const unchanged = await query('SELECT status, slot_id FROM bookings WHERE id = $1', [bookingRes.body.booking.id]);
+    expect(unchanged.rows[0]).toEqual({ status: 'pending', slot_id: sourceRes.rows[0].id });
+  });
+
+  it('Reschedule: rejects a target slot that has already started using database time', async () => {
+    const sourceRes = await query(
+      `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)
+       VALUES ($1, 'Started Check Source', clock_timestamp() + INTERVAL '2 days', clock_timestamp() + INTERVAL '2 days 1 hour', 1, 'open')
+       RETURNING id`,
+      [providerId]
+    );
+    const targetRes = await query(
+      `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)
+       VALUES ($1, 'Started Check Target', clock_timestamp() - INTERVAL '1 minute', clock_timestamp() + INTERVAL '1 hour', 1, 'open')
+       RETURNING id`,
+      [providerId]
+    );
+    const bookingRes = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', customer1Cookie)
+      .send({ slot_id: sourceRes.rows[0].id });
+
+    const rescheduleRes = await request(app)
+      .post(`/api/bookings/${bookingRes.body.booking.id}/reschedule`)
+      .set('Cookie', customer1Cookie)
+      .send({ new_slot_id: targetRes.rows[0].id });
+
+    expect(rescheduleRes.status).toBe(400);
+    expect(rescheduleRes.body.message).toContain('already started');
+    const unchanged = await query('SELECT status, slot_id FROM bookings WHERE id = $1', [bookingRes.body.booking.id]);
+    expect(unchanged.rows[0]).toEqual({ status: 'pending', slot_id: sourceRes.rows[0].id });
+  });
+
+  it('Reschedule: rejects a target slot whose provider account is deactivated', async () => {
+    const sourceRes = await query(
+      `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)
+       VALUES ($1, 'Inactive Provider Source', NOW() + INTERVAL '2 days', NOW() + INTERVAL '2 days 1 hour', 1, 'open')
+       RETURNING id`,
+      [providerId]
+    );
+    const targetRes = await query(
+      `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)
+       VALUES ($1, 'Inactive Provider Target', NOW() + INTERVAL '3 days', NOW() + INTERVAL '3 days 1 hour', 1, 'open')
+       RETURNING id`,
+      [providerId]
+    );
+    const bookingRes = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', customer1Cookie)
+      .send({ slot_id: sourceRes.rows[0].id });
+    await query(
+      'UPDATE users SET is_active = false WHERE id = (SELECT user_id FROM providers WHERE id = $1)',
+      [providerId]
+    );
+
+    const rescheduleRes = await request(app)
+      .post(`/api/bookings/${bookingRes.body.booking.id}/reschedule`)
+      .set('Cookie', customer1Cookie)
+      .send({ new_slot_id: targetRes.rows[0].id });
+
+    expect(rescheduleRes.status).toBe(409);
+    expect(rescheduleRes.body.message).toContain('unavailable');
     const unchanged = await query('SELECT status, slot_id FROM bookings WHERE id = $1', [bookingRes.body.booking.id]);
     expect(unchanged.rows[0]).toEqual({ status: 'pending', slot_id: sourceRes.rows[0].id });
   });

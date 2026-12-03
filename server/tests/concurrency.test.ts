@@ -1,5 +1,10 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import request from 'supertest';
+
+vi.hoisted(() => {
+  process.env.DB_POOL_MAX = '5';
+});
+
 import { app } from '../src/app.js';
 import { pool, query } from '../src/db/index.js';
 import { runMigrations } from '../src/db/migrate.js';
@@ -66,7 +71,8 @@ describe('Booking Engine Concurrency Tests', () => {
     await pool.end();
   });
 
-  it('Capacity = 1: 50 concurrent booking requests -> exactly 1 succeeds, 49 get 409', async () => {
+  it('pool max = 5: 50 concurrent booking requests finish with exactly 1 success and 49 conflicts', async () => {
+    expect(pool.options.max).toBe(5);
     const startsAt = new Date(Date.now() + 86400000).toISOString();
     const endsAt = new Date(Date.now() + 90000000).toISOString();
 
@@ -82,14 +88,14 @@ describe('Booking Engine Concurrency Tests', () => {
     const testCustomers = customers.slice(0, numRequests);
 
     const startTime = Date.now();
-    const responses = await Promise.all(
+    const responses = await withTimeout(Promise.all(
       testCustomers.map((customer) =>
         request(app)
           .post('/api/bookings')
           .set('Cookie', customer.cookie)
           .send({ slot_id: slotId })
       )
-    );
+    ), 15000);
     const duration = Date.now() - startTime;
 
     const successful = responses.filter((r) => r.status === 201);
