@@ -94,6 +94,74 @@ describe('Booking Lifecycle, Expiry, Reschedule & Permissions', () => {
     expect(confirmRes.body.booking.hold_expires_at).toBeNull();
   });
 
+  it('Confirmation rejects an expired hold', async () => {
+    const slotRes = await query(
+      `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)
+       VALUES ($1, 'Expired Confirmation Slot', NOW() + INTERVAL '1 day', NOW() + INTERVAL '1 day 1 hour', 1, 'open')
+       RETURNING id`,
+      [providerId]
+    );
+    const bookingRes = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', customer1Cookie)
+      .send({ slot_id: slotRes.rows[0].id });
+    expect(bookingRes.status).toBe(201);
+
+    await query(
+      `UPDATE bookings SET hold_expires_at = clock_timestamp() - INTERVAL '1 second' WHERE id = $1`,
+      [bookingRes.body.booking.id]
+    );
+
+    const confirmRes = await request(app)
+      .post(`/api/bookings/${bookingRes.body.booking.id}/confirm`)
+      .set('Cookie', customer1Cookie);
+
+    expect(confirmRes.status, JSON.stringify(confirmRes.body)).toBe(409);
+    expect(confirmRes.body.message).toContain('expired');
+    const unchanged = await query('SELECT status FROM bookings WHERE id = $1', [bookingRes.body.booking.id]);
+    expect(unchanged.rows[0].status).toBe('pending');
+  });
+
+  it('Confirmation rejects when active bookings exceed capacity', async () => {
+    const slotRes = await query(
+      `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)
+       VALUES ($1, 'Confirmation Capacity Slot', NOW() + INTERVAL '1 day', NOW() + INTERVAL '1 day 1 hour', 1, 'open')
+       RETURNING id`,
+      [providerId]
+    );
+    const bookingRes = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', customer1Cookie)
+      .send({ slot_id: slotRes.rows[0].id });
+    expect(bookingRes.status).toBe(201);
+
+    await query(
+      `INSERT INTO bookings (slot_id, customer_id, status, created_at, updated_at)
+       VALUES ($1, $2, 'confirmed', NOW(), NOW())`,
+      [slotRes.rows[0].id, customer2Id]
+    );
+
+    const activeBeforeConfirm = await query(
+      `SELECT COUNT(*)::int AS count FROM bookings
+       WHERE slot_id = $1 AND (status = 'confirmed' OR (status = 'pending' AND hold_expires_at > clock_timestamp()))`,
+      [slotRes.rows[0].id]
+    );
+    expect(activeBeforeConfirm.rows[0].count).toBe(2);
+
+    const confirmRes = await request(app)
+      .post(`/api/bookings/${bookingRes.body.booking.id}/confirm`)
+      .set('Cookie', customer1Cookie);
+
+    expect(confirmRes.status, JSON.stringify(confirmRes.body)).toBe(409);
+    const stateRes = await query(
+      `SELECT COUNT(*) FILTER (WHERE status = 'confirmed')::int AS confirmed,
+              COUNT(*) FILTER (WHERE status = 'pending')::int AS pending
+       FROM bookings WHERE slot_id = $1`,
+      [slotRes.rows[0].id]
+    );
+    expect(stateRes.rows[0]).toEqual({ confirmed: 1, pending: 1 });
+  });
+
   it('Expiry: pending booking past hold stops blocking capacity and cleaner marks it expired', async () => {
     const sRes = await query(
       `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)
@@ -278,6 +346,38 @@ describe('Booking Lifecycle, Expiry, Reschedule & Permissions', () => {
     expect(cancelRes.status).toBe(403);
   });
 
+  it('customers cannot confirm, cancel, or reschedule another customer booking', async () => {
+    const slotRes = await query(
+      `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)
+       VALUES ($1, 'Booking Ownership Slot', NOW() + INTERVAL '8 days', NOW() + INTERVAL '8 days 1 hour', 2, 'open')
+       RETURNING id`,
+      [providerId]
+    );
+    const bookingRes = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', customer1Cookie)
+      .send({ slot_id: slotRes.rows[0].id });
+    expect(bookingRes.status).toBe(201);
+    const bookingId = bookingRes.body.booking.id;
+
+    const confirmRes = await request(app)
+      .post(`/api/bookings/${bookingId}/confirm`)
+      .set('Cookie', customer2Cookie);
+    const cancelRes = await request(app)
+      .post(`/api/bookings/${bookingId}/cancel`)
+      .set('Cookie', customer2Cookie);
+    const rescheduleRes = await request(app)
+      .post(`/api/bookings/${bookingId}/reschedule`)
+      .set('Cookie', customer2Cookie)
+      .send({ new_slot_id: slotRes.rows[0].id });
+
+    expect(confirmRes.status).toBe(403);
+    expect(cancelRes.status).toBe(403);
+    expect(rescheduleRes.status).toBe(403);
+    const stateRes = await query('SELECT status, slot_id FROM bookings WHERE id = $1', [bookingId]);
+    expect(stateRes.rows[0]).toEqual({ status: 'pending', slot_id: slotRes.rows[0].id });
+  });
+
   it('Re-booking: expired hold can be rebooked immediately before the sweep', async () => {
     const sRes = await query(
       `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)
@@ -305,6 +405,31 @@ describe('Booking Lifecycle, Expiry, Reschedule & Permissions', () => {
 
     expect(rebook.status).toBe(201);
     expect(rebook.body.booking.status).toBe('pending');
+    const originalState = await query('SELECT status FROM bookings WHERE id = $1', [first.body.booking.id]);
+    expect(originalState.rows[0].status).toBe('expired');
+  });
+
+  it('commits expired-hold cleanup even when a new booking request is rejected', async () => {
+    const slotRes = await query(
+      `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)
+       VALUES ($1, 'Rejected Rebook Cleanup Slot', NOW() + INTERVAL '2 days', NOW() + INTERVAL '2 days 1 hour', 1, 'cancelled')
+       RETURNING id`,
+      [providerId]
+    );
+    const expiredBooking = await query(
+      `INSERT INTO bookings (slot_id, customer_id, status, hold_expires_at)
+       VALUES ($1, $2, 'pending', clock_timestamp() - INTERVAL '1 second')
+       RETURNING id`,
+      [slotRes.rows[0].id, customer1Id]
+    );
+
+    const rejected = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', customer1Cookie)
+      .send({ slot_id: slotRes.rows[0].id });
+    expect(rejected.status).toBe(409);
+    const state = await query('SELECT status FROM bookings WHERE id = $1', [expiredBooking.rows[0].id]);
+    expect(state.rows[0].status).toBe('expired');
   });
 
   it('Reschedule: expired pending hold is rejected with 409', async () => {
@@ -338,5 +463,7 @@ describe('Booking Lifecycle, Expiry, Reschedule & Permissions', () => {
 
     expect(rescheduleRes.status).toBe(409);
     expect(rescheduleRes.body.message).toContain('expired');
+    const unchanged = await query('SELECT status, slot_id FROM bookings WHERE id = $1', [bookingRes.body.booking.id]);
+    expect(unchanged.rows[0]).toEqual({ status: 'pending', slot_id: sourceRes.rows[0].id });
   });
 });

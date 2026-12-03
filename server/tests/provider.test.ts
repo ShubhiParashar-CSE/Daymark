@@ -3,6 +3,8 @@ import request from 'supertest';
 import { app } from '../src/app.js';
 import { pool, query } from '../src/db/index.js';
 import { runMigrations } from '../src/db/migrate.js';
+import { CreateSlotSchema, UpdateSlotSchema } from '../src/services/provider.js';
+import { getSlotById } from '../src/services/bookingEngine.js';
 
 describe('Provider Slots & Management API', () => {
   let providerCookie: string[];
@@ -10,6 +12,9 @@ describe('Provider Slots & Management API', () => {
   let customerCookie: string[];
   let customerId: string;
   let testSlotId: string;
+  let providerUserId: string;
+  let providerId: string;
+  let adminCookie: string[];
 
   beforeAll(async () => {
     await runMigrations();
@@ -27,6 +32,17 @@ describe('Provider Slots & Management API', () => {
         city: 'Bengaluru',
       });
     providerCookie = pRes.headers['set-cookie'];
+    providerUserId = pRes.body.user.id;
+    providerId = pRes.body.provider.id;
+
+    const adminSignup = await request(app)
+      .post('/api/auth/signup')
+      .send({ name: 'Provider Test Admin', email: `provider_admin_${Date.now()}@test.com`, password: 'password123', role: 'customer' });
+    await query("UPDATE users SET role = 'admin' WHERE id = $1", [adminSignup.body.user.id]);
+    const adminLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: adminSignup.body.user.email, password: 'password123' });
+    adminCookie = adminLogin.headers['set-cookie'];
 
     const p2Res = await request(app)
       .post('/api/auth/signup')
@@ -58,6 +74,28 @@ describe('Provider Slots & Management API', () => {
     await pool.end();
   });
 
+  it('rejects slot fields over their create and update limits', () => {
+    const createBase = {
+      title: 'Valid title',
+      starts_at: '2030-01-01T10:00:00.000Z',
+      ends_at: '2030-01-01T11:00:00.000Z',
+      capacity: 1,
+    };
+    const createInputs = [
+      { ...createBase, title: 't'.repeat(101) },
+      { ...createBase, capacity: 501 },
+      { ...createBase, price_note: 'p'.repeat(101) },
+    ];
+    const updateInputs = [
+      { title: 't'.repeat(101) },
+      { capacity: 501 },
+      { price_note: 'p'.repeat(101) },
+    ];
+
+    for (const input of createInputs) expect(CreateSlotSchema.safeParse(input).success).toBe(false);
+    for (const input of updateInputs) expect(UpdateSlotSchema.safeParse(input).success).toBe(false);
+  });
+
   it('allows provider to view dashboard metrics', async () => {
     const res = await request(app)
       .get('/api/provider/dashboard')
@@ -75,6 +113,62 @@ describe('Provider Slots & Management API', () => {
       .set('Cookie', customerCookie);
 
     expect(res.status).toBe(403);
+  });
+
+  it('hides and prevents booking a provider slot while its account is deactivated', async () => {
+    const slotRes = await query(
+      `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)
+       VALUES ($1, 'Inactive Provider Slot', NOW() + INTERVAL '2 days', NOW() + INTERVAL '2 days 1 hour', 1, 'open')
+       RETURNING id`,
+      [providerId]
+    );
+    const slotId = slotRes.rows[0].id;
+
+    const deactivated = await request(app)
+      .patch(`/api/admin/users/${providerUserId}/toggle-active`)
+      .set('Cookie', adminCookie);
+
+    const inactiveOwner = await query(
+      `SELECT u.is_active FROM slots s
+       JOIN providers p ON p.id = s.provider_id
+       JOIN users u ON u.id = p.user_id WHERE s.id = $1`,
+      [slotId]
+    );
+    await expect(getSlotById(slotId)).rejects.toMatchObject({ statusCode: 404 });
+    const searchRes = await request(app).get('/api/slots').query({ search: 'Inactive Provider Slot' });
+    const byIdRes = await request(app).get(`/api/slots/${slotId}`);
+    const bookingRes = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', customerCookie)
+      .send({ slot_id: slotId });
+
+    const reactivated = await request(app)
+      .patch(`/api/admin/users/${providerUserId}/toggle-active`)
+      .set('Cookie', adminCookie);
+    const restoredSearch = await request(app).get('/api/slots').query({ search: 'Inactive Provider Slot' });
+    const restoredById = await request(app).get(`/api/slots/${slotId}`);
+    const restoredBooking = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', customerCookie)
+      .send({ slot_id: slotId });
+    const ownerState = await query(
+      `SELECT p.user_id, u.is_active FROM slots s
+       JOIN providers p ON p.id = s.provider_id
+       JOIN users u ON u.id = p.user_id WHERE s.id = $1`,
+      [slotId]
+    );
+
+    expect(deactivated.status).toBe(200);
+    expect(deactivated.body.user.is_active).toBe(false);
+    expect(inactiveOwner.rows[0].is_active).toBe(false);
+    expect(ownerState.rows[0]).toEqual({ user_id: providerUserId, is_active: true });
+    expect(searchRes.body.slots.some((slot: any) => slot.id === slotId)).toBe(false);
+    expect(byIdRes.status, JSON.stringify(byIdRes.body)).toBe(404);
+    expect(bookingRes.status).toBe(409);
+    expect(reactivated.status).toBe(200);
+    expect(restoredSearch.body.slots.some((slot: any) => slot.id === slotId)).toBe(true);
+    expect(restoredById.status).toBe(200);
+    expect(restoredBooking.status).toBe(201);
   });
 
   it('allows provider to create a new slot', async () => {
@@ -195,6 +289,14 @@ describe('Provider Slots & Management API', () => {
       });
 
     expect(res.status).toBe(404);
+    const attendeeRes = await request(app)
+      .get(`/api/provider/slots/${testSlotId}/bookings`)
+      .set('Cookie', anotherProviderCookie);
+    expect(attendeeRes.status).toBe(404);
+    const cancelRes = await request(app)
+      .post(`/api/provider/slots/${testSlotId}/cancel`)
+      .set('Cookie', anotherProviderCookie);
+    expect(cancelRes.status).toBe(404);
   });
 
   it('rejects reducing capacity below active bookings count', async () => {

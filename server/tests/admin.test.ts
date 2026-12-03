@@ -86,6 +86,23 @@ describe('Admin Endpoints & Role Guarding', () => {
     expect(reactRes.body.user.is_active).toBe(true);
   });
 
+  it('invalidates an existing user cookie on the request immediately after deactivation', async () => {
+    const deactivated = await request(app)
+      .patch(`/api/admin/users/${testUserId}/toggle-active`)
+      .set('Cookie', adminCookie);
+    expect(deactivated.body.user.is_active).toBe(false);
+
+    const nextRequest = await request(app)
+      .get('/api/auth/me')
+      .set('Cookie', customerCookie);
+    expect(nextRequest.status).toBe(401);
+
+    const reactivated = await request(app)
+      .patch(`/api/admin/users/${testUserId}/toggle-active`)
+      .set('Cookie', adminCookie);
+    expect(reactivated.body.user.is_active).toBe(true);
+  });
+
   it('allows admin to list all providers and bookings', async () => {
     const pRes = await request(app)
       .get('/api/admin/providers')

@@ -3,6 +3,7 @@ import request from 'supertest';
 import { app } from '../src/app.js';
 import { pool } from '../src/db/index.js';
 import { runMigrations } from '../src/db/migrate.js';
+import { SignupSchema } from '../src/services/auth.js';
 
 describe('Authentication API', () => {
   beforeAll(async () => {
@@ -165,6 +166,20 @@ describe('Authentication API', () => {
     expect(res.status).toBe(400);
   });
 
+  it('rejects signup values that exceed the field limits', () => {
+    const base = { name: 'Valid Name', email: 'limit@example.com', password: 'password123', role: 'customer' as const };
+    const invalidInputs = [
+      { ...base, name: 'n'.repeat(81) },
+      { ...base, password: 'p'.repeat(73) },
+      { ...base, password: 'é'.repeat(37) },
+      { ...base, role: 'provider' as const, business_name: 'b'.repeat(101), category: 'Care', city: 'Pune' },
+      { ...base, role: 'provider' as const, business_name: 'Business', category: 'Care', city: 'c'.repeat(61) },
+      { ...base, role: 'provider' as const, business_name: 'Business', category: 'Care', city: 'Pune', description: 'd'.repeat(501) },
+    ];
+
+    for (const input of invalidInputs) expect(SignupSchema.safeParse(input).success).toBe(false);
+  });
+
   it('does not return a JWT in auth JSON bodies', async () => {
     const res = await request(app)
       .post('/api/auth/signup')
@@ -177,5 +192,15 @@ describe('Authentication API', () => {
   it('rejects malformed UUID route params with 400', async () => {
     const res = await request(app).get('/api/slots/not-a-uuid');
     expect(res.status).toBe(400);
+  });
+
+  it('requires authentication for protected booking, provider, and admin routes', async () => {
+    const responses = await Promise.all([
+      request(app).get('/api/bookings/my'),
+      request(app).post('/api/bookings/00000000-0000-4000-8000-000000000001/confirm'),
+      request(app).get('/api/provider/dashboard'),
+      request(app).get('/api/admin/users'),
+    ]);
+    expect(responses.map((response) => response.status)).toEqual([401, 401, 401, 401]);
   });
 });

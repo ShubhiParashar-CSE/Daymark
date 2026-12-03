@@ -11,14 +11,15 @@ if (!process.env.JWT_SECRET) logWarn('jwt_secret_fallback', { environment: proce
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 
 export const SignupSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
+  name: z.string().min(2, 'Name must be at least 2 characters').max(80, 'Name must be at most 80 characters.'),
   email: z.string().email('Invalid email address').toLowerCase(),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(72, 'Password must be at most 72 characters.')
+    .refine((value) => Buffer.byteLength(value, 'utf8') <= 72, 'Password must be at most 72 bytes.'),
   role: z.enum(['customer', 'provider'] as const),
-  business_name: z.string().optional(),
+  business_name: z.string().max(100, 'Business name must be at most 100 characters.').optional(),
   category: z.string().optional(),
-  description: z.string().optional(),
-  city: z.string().optional(),
+  description: z.string().max(500, 'Description must be at most 500 characters.').optional(),
+  city: z.string().max(60, 'City must be at most 60 characters.').optional(),
 }).refine((data) => {
   if (data.role === 'provider') {
     return !!data.business_name && !!data.category && !!data.city;
@@ -31,7 +32,8 @@ export const SignupSchema = z.object({
 
 export const LoginSchema = z.object({
   email: z.string().email('Invalid email address').toLowerCase(),
-  password: z.string().min(1, 'Password is required'),
+  password: z.string().min(1, 'Password is required').max(72, 'Password must be at most 72 characters.')
+    .refine((value) => Buffer.byteLength(value, 'utf8') <= 72, 'Password must be at most 72 bytes.'),
 });
 
 export async function hashPassword(password: string): Promise<string> {

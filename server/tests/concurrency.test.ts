@@ -5,6 +5,20 @@ import { pool, query } from '../src/db/index.js';
 import { runMigrations } from '../src/db/migrate.js';
 import { hashPassword } from '../src/services/auth.js';
 
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  let timeoutHandle: ReturnType<typeof setTimeout>;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<T>((_, reject) => {
+        timeoutHandle = setTimeout(() => reject(new Error(`Parallel requests exceeded ${timeoutMs}ms`)), timeoutMs);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timeoutHandle!);
+  }
+}
+
 describe('Booking Engine Concurrency Tests', () => {
   let providerId: string;
   const customers: { id: string; cookie: string }[] = [];
@@ -154,5 +168,111 @@ describe('Booking Engine Concurrency Tests', () => {
       [slotId]
     );
     expect(dbCount.rows[0].count).toBe(5);
+  });
+
+  it('reschedules two customers swapping slots concurrently without deadlock', async () => {
+    const slotIds: string[] = [];
+    for (let index = 0; index < 2; index += 1) {
+      const slotRes = await query(
+        `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)
+         VALUES ($1, $2, NOW() + INTERVAL '3 days', NOW() + INTERVAL '3 days 1 hour', 2, 'open')
+         RETURNING id`,
+        [providerId, `Swap Slot ${index}`]
+      );
+      slotIds.push(slotRes.rows[0].id);
+    }
+
+    const firstBooking = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', customers[0].cookie)
+      .send({ slot_id: slotIds[0] });
+    const secondBooking = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', customers[1].cookie)
+      .send({ slot_id: slotIds[1] });
+    expect(firstBooking.status).toBe(201);
+    expect(secondBooking.status).toBe(201);
+
+    const responses = await withTimeout(Promise.all([
+      request(app)
+        .post(`/api/bookings/${firstBooking.body.booking.id}/reschedule`)
+        .set('Cookie', customers[0].cookie)
+        .send({ new_slot_id: slotIds[1] }),
+      request(app)
+        .post(`/api/bookings/${secondBooking.body.booking.id}/reschedule`)
+        .set('Cookie', customers[1].cookie)
+        .send({ new_slot_id: slotIds[0] }),
+    ]), 5000);
+
+    expect(responses.map((response) => response.status)).toEqual([200, 200]);
+    const finalSlots = await query(
+      'SELECT id, slot_id FROM bookings WHERE id = ANY($1::uuid[]) ORDER BY id',
+      [[firstBooking.body.booking.id, secondBooking.body.booking.id]]
+    );
+    expect(finalSlots.rows.map((row) => row.slot_id).sort()).toEqual([...slotIds].sort());
+  });
+
+  it('creates exactly one active booking for ten identical parallel requests', async () => {
+    const slotRes = await query(
+      `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)
+       VALUES ($1, 'Duplicate Request Slot', NOW() + INTERVAL '3 days', NOW() + INTERVAL '3 days 1 hour', 10, 'open')
+       RETURNING id`,
+      [providerId]
+    );
+    const responses = await Promise.all(Array.from({ length: 10 }, () =>
+      request(app)
+        .post('/api/bookings')
+        .set('Cookie', customers[0].cookie)
+        .send({ slot_id: slotRes.rows[0].id })
+    ));
+
+    expect(responses.filter((response) => response.status === 201)).toHaveLength(1);
+    expect(responses.filter((response) => response.status === 409)).toHaveLength(9);
+    const activeCount = await query(
+      `SELECT COUNT(*)::int AS count FROM bookings
+       WHERE slot_id = $1 AND (status = 'confirmed' OR (status = 'pending' AND hold_expires_at > clock_timestamp()))`,
+      [slotRes.rows[0].id]
+    );
+    expect(activeCount.rows[0].count).toBe(1);
+  });
+
+  it('keeps the last spot when a booking races a reschedule into the same slot', async () => {
+    const sourceRes = await query(
+      `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)
+       VALUES ($1, 'Last Spot Source', NOW() + INTERVAL '3 days', NOW() + INTERVAL '3 days 1 hour', 1, 'open')
+       RETURNING id`,
+      [providerId]
+    );
+    const targetRes = await query(
+      `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)
+       VALUES ($1, 'Last Spot Target', NOW() + INTERVAL '4 days', NOW() + INTERVAL '4 days 1 hour', 1, 'open')
+       RETURNING id`,
+      [providerId]
+    );
+    const sourceBooking = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', customers[0].cookie)
+      .send({ slot_id: sourceRes.rows[0].id });
+    expect(sourceBooking.status).toBe(201);
+
+    const responses = await Promise.all([
+      request(app)
+        .post('/api/bookings')
+        .set('Cookie', customers[1].cookie)
+        .send({ slot_id: targetRes.rows[0].id }),
+      request(app)
+        .post(`/api/bookings/${sourceBooking.body.booking.id}/reschedule`)
+        .set('Cookie', customers[0].cookie)
+        .send({ new_slot_id: targetRes.rows[0].id }),
+    ]);
+
+    expect(responses.filter((response) => response.status === 201 || response.status === 200)).toHaveLength(1);
+    expect(responses.filter((response) => response.status === 409)).toHaveLength(1);
+    const targetCount = await query(
+      `SELECT COUNT(*)::int AS count FROM bookings
+       WHERE slot_id = $1 AND (status = 'confirmed' OR (status = 'pending' AND hold_expires_at > clock_timestamp()))`,
+      [targetRes.rows[0].id]
+    );
+    expect(targetCount.rows[0].count).toBeLessThanOrEqual(1);
   });
 });
