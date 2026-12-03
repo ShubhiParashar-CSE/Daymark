@@ -2,6 +2,14 @@ import { chromium } from '@playwright/test';
 
 const baseURL = 'http://localhost:5173';
 
+async function waitForToastsGone(page: import('@playwright/test').Page) {
+  await page.waitForFunction(
+    () => document.querySelectorAll('div[role="status"], div[role="alert"]').length === 0,
+    undefined,
+    { timeout: 10000 }
+  );
+}
+
 async function login(page: import('@playwright/test').Page, email: string, password: string) {
   await page.goto(`${baseURL}/login`);
   await page.locator('input[type="email"]').fill(email);
@@ -16,23 +24,33 @@ async function main() {
   const page = await context.newPage();
 
   await page.goto(baseURL);
+  await waitForToastsGone(page);
   await page.screenshot({ path: 'docs/screenshots/landing.png', fullPage: true });
 
   await login(page, 'rhea@example.com', 'password123');
   await page.waitForLoadState('networkidle');
+  await waitForToastsGone(page);
   await page.screenshot({ path: 'docs/screenshots/browse.png', fullPage: true });
 
   await page.getByRole('button', { name: /Hold this slot/i }).first().click();
   await page.getByText('Temporary Hold Active').waitFor();
-  const countdownText = await page.locator('text=/\\d{1,2}:\\d{2}/').first().textContent();
+  const countdown = page.locator('[role="timer"] strong');
+  const countdownText = await countdown.textContent();
   if (!countdownText || /expired/i.test(countdownText)) throw new Error(`Invalid hold countdown: ${countdownText}`);
-  await page.screenshot({ path: 'docs/screenshots/booking-hold.png', fullPage: true });
+  await page.waitForTimeout(1100);
+  const nextCountdownText = await countdown.textContent();
+  if (!nextCountdownText || nextCountdownText === countdownText || /expired/i.test(nextCountdownText)) {
+    throw new Error(`Hold countdown did not run: ${countdownText} -> ${nextCountdownText}`);
+  }
+  await waitForToastsGone(page);
+  await page.screenshot({ path: 'docs/screenshots/booking-hold.png', fullPage: false });
 
   const confirmButton = page.getByRole('button', { name: 'Confirm Booking' });
   if (await confirmButton.isVisible()) await confirmButton.click();
   await page.waitForTimeout(500);
   await page.goto(`${baseURL}/my-bookings`);
   await page.waitForLoadState('networkidle');
+  await waitForToastsGone(page);
   await page.screenshot({ path: 'docs/screenshots/my-bookings.png', fullPage: true });
 
   await page.goto(`${baseURL}/login`);
@@ -42,6 +60,7 @@ async function main() {
   await page.waitForURL(/\/slots$/);
   await page.goto(`${baseURL}/provider`);
   await page.waitForLoadState('networkidle');
+  await waitForToastsGone(page);
   await page.screenshot({ path: 'docs/screenshots/provider-dashboard.png', fullPage: true });
 
   await browser.close();
