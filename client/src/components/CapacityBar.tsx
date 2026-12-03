@@ -14,7 +14,11 @@ export const CapacityBar: React.FC<CapacityBarProps> = ({
   const percentage = Math.max(0, Math.min(100, Math.round((remainingSpots / capacity) * 100)));
   const isFull = remainingSpots <= 0;
   const takenSpots = Math.max(0, capacity - remainingSpots);
-  const availableText = isFull ? 'Fully booked' : `${remainingSpots} of ${capacity} spots left`;
+  const availableText = isFull
+    ? 'Fully booked'
+    : capacity === 1
+    ? '1 spot left'
+    : `${remainingSpots} of ${capacity} spots left`;
 
   return (
     <div className="w-full space-y-2" aria-label={availableText}>

@@ -368,7 +368,7 @@ export const CustomerBookingsPage: React.FC = () => {
                         </div>
                       </div>
                       <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                        {s.remaining_spots} spots left
+                        {s.remaining_spots} {s.remaining_spots === 1 ? 'spot' : 'spots'} left
                       </span>
                     </label>
                   ))}

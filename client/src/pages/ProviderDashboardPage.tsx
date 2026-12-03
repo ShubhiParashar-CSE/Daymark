@@ -307,7 +307,7 @@ export const ProviderDashboardPage: React.FC = () => {
                       {slot.title}
                     </h3>
                     {slot.price_note && (
-                      <p className="text-xs text-stone-500 dark:text-stone-400 italic">
+                      <p className="text-xs text-stone-500 dark:text-stone-400">
                         {slot.price_note}
                       </p>
                     )}

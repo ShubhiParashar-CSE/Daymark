@@ -56,6 +56,17 @@ function getLocalDayKey(dateStr: string): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
+function formatFilterDate(dateKey: string): string {
+  const parts = dateKey.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return dateKey;
+  const [year, month, day] = parts;
+  return new Date(year, month - 1, day).toLocaleDateString('en-IN', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+}
+
 const CATEGORIES = [
   'All',
   'Health & Medical',
@@ -411,10 +422,10 @@ export const BrowseSlotsPage: React.FC = () => {
 
           {(selectedCategory !== 'All' || selectedCity !== 'All Cities' || selectedDate || searchQuery) && (
             <div className="flex flex-wrap items-center gap-2">
-              {selectedCategory !== 'All' && <button onClick={() => setSelectedCategory('All')} className="px-2.5 py-1 rounded-full border border-brand-200 dark:border-brand-800 text-xs text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/40">Category: {selectedCategory} ×</button>}
-              {selectedCity !== 'All Cities' && <button onClick={() => setSelectedCity('All Cities')} className="px-2.5 py-1 rounded-full border border-brand-200 dark:border-brand-800 text-xs text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/40">City: {selectedCity} ×</button>}
-              {selectedDate && <button onClick={() => setSelectedDate('')} className="px-2.5 py-1 rounded-full border border-brand-200 dark:border-brand-800 text-xs text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/40">Date: {selectedDate} ×</button>}
-              {searchQuery && <button onClick={() => setSearchQuery('')} className="px-2.5 py-1 rounded-full border border-brand-200 dark:border-brand-800 text-xs text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/40">Search: {searchQuery} ×</button>}
+              {selectedCategory !== 'All' && <button type="button" onClick={() => { setSelectedCategory('All'); setPage(1); }} className="px-2.5 py-1 rounded-full border border-brand-200 dark:border-brand-800 text-xs text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/40">Category: {selectedCategory} ×</button>}
+              {selectedCity !== 'All Cities' && <button type="button" onClick={() => { setSelectedCity('All Cities'); setPage(1); }} className="px-2.5 py-1 rounded-full border border-brand-200 dark:border-brand-800 text-xs text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/40">City: {selectedCity} ×</button>}
+              {selectedDate && <button type="button" onClick={() => { setSelectedDate(''); setPage(1); }} className="px-2.5 py-1 rounded-full border border-brand-200 dark:border-brand-800 text-xs text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/40">{formatFilterDate(selectedDate)} ×</button>}
+              {searchQuery && <button type="button" onClick={() => { setSearchQuery(''); setPage(1); }} className="px-2.5 py-1 rounded-full border border-brand-200 dark:border-brand-800 text-xs text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/40">Search: {searchQuery} ×</button>}
             </div>
           )}
 
@@ -566,7 +577,7 @@ export const BrowseSlotsPage: React.FC = () => {
                         </div>
 
                         {group.price_note && (
-                          <p className="text-xs text-stone-500 dark:text-stone-400 italic">
+                          <p className="text-xs text-stone-500 dark:text-stone-400">
                             {group.price_note}
                           </p>
                         )}
