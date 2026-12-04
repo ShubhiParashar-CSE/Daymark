@@ -483,7 +483,9 @@ export async function rescheduleBooking(
       throw error;
     }
 
-    validateTransition(booking.status, 'confirmed');
+    if (booking.status !== 'confirmed') {
+      validateTransition(booking.status, 'confirmed');
+    }
 
     const updatedRes = await client.query<Booking>(
       `UPDATE bookings

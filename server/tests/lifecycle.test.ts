@@ -496,6 +496,49 @@ describe('Booking Lifecycle, Expiry, Reschedule & Permissions', () => {
     expect(unchanged.rows[0]).toEqual({ status: 'pending', slot_id: sourceRes.rows[0].id });
   });
 
+  it('Reschedule Success: moves a confirmed booking to another slot', async () => {
+    const sourceRes = await query(
+      `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)
+       VALUES ($1, 'Confirmed Source', NOW() + INTERVAL '9 days', NOW() + INTERVAL '9 days 1 hour', 1, 'open')
+       RETURNING id`,
+      [providerId]
+    );
+    const targetRes = await query(
+      `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)
+       VALUES ($1, 'Confirmed Target', NOW() + INTERVAL '10 days', NOW() + INTERVAL '10 days 1 hour', 1, 'open')
+       RETURNING id`,
+      [providerId]
+    );
+
+    const bookRes = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', customer1Cookie)
+      .send({ slot_id: sourceRes.rows[0].id });
+    expect(bookRes.status).toBe(201);
+
+    const confirmRes = await request(app)
+      .post(`/api/bookings/${bookRes.body.booking.id}/confirm`)
+      .set('Cookie', customer1Cookie);
+    expect(confirmRes.status).toBe(200);
+    expect(confirmRes.body.booking.status).toBe('confirmed');
+
+    const rescheduleRes = await request(app)
+      .post(`/api/bookings/${bookRes.body.booking.id}/reschedule`)
+      .set('Cookie', customer1Cookie)
+      .send({ new_slot_id: targetRes.rows[0].id });
+
+    expect(rescheduleRes.status, JSON.stringify(rescheduleRes.body)).toBe(200);
+    expect(rescheduleRes.body.booking.slot_id).toBe(targetRes.rows[0].id);
+    expect(rescheduleRes.body.booking.status).toBe('confirmed');
+    expect(rescheduleRes.body.booking.hold_expires_at).toBeNull();
+
+    const freedRes = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', customer2Cookie)
+      .send({ slot_id: sourceRes.rows[0].id });
+    expect(freedRes.status).toBe(201);
+  });
+
   it('Reschedule: rejects a target slot whose provider account is deactivated', async () => {
     const sourceRes = await query(
       `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)
