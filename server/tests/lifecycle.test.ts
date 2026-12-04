@@ -539,6 +539,19 @@ describe('Booking Lifecycle, Expiry, Reschedule & Permissions', () => {
     expect(freedRes.status).toBe(201);
   });
 
+  it('Slot search rejects invalid dates with 400 instead of a database error', async () => {
+    for (const date of ['not-a-date', '2024-02-30', '04-12-2026']) {
+      const res = await request(app).get(`/api/slots?date=${encodeURIComponent(date)}`);
+      expect(res.status, JSON.stringify({ date, body: res.body })).toBe(400);
+      expect(res.body.message).toMatch(/invalid date/i);
+      expect(JSON.stringify(res.body)).not.toContain('invalid input syntax');
+    }
+
+    const valid = await request(app).get('/api/slots?date=2026-12-20');
+    expect(valid.status).toBe(200);
+    expect(Array.isArray(valid.body.slots)).toBe(true);
+  });
+
   it('Reschedule: rejects a target slot whose provider account is deactivated', async () => {
     const sourceRes = await query(
       `INSERT INTO slots (provider_id, title, starts_at, ends_at, capacity, status)

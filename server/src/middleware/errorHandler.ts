@@ -39,7 +39,8 @@ export function errorHandler(
   }
 
   const statusCode = err.statusCode || 500;
-  const message = err.message || 'Internal Server Error';
+  const exposeMessage = statusCode < 500 || process.env.NODE_ENV !== 'production';
+  const message = exposeMessage ? err.message || 'Internal Server Error' : 'Internal Server Error';
 
   if (statusCode >= 500) {
     logError('request_failed', err, { statusCode });
