@@ -3,7 +3,7 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
-import dotenv from 'dotenv';
+import './env.js';
 import authRoutes from './routes/auth.js';
 import providerRoutes from './routes/provider.js';
 import slotsRoutes from './routes/slots.js';
@@ -12,7 +12,6 @@ import adminRoutes from './routes/admin.js';
 import { authenticateToken } from './middleware/auth.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
-dotenv.config();
 
 export const app = express();
 

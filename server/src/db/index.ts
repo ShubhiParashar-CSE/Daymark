@@ -1,7 +1,5 @@
 import pg, { Pool, PoolClient } from 'pg';
-import dotenv from 'dotenv';
-
-dotenv.config();
+import '../env.js';
 
 const connectionString = process.env.DATABASE_URL;
 const configuredPoolMax = Number(process.env.DB_POOL_MAX);
