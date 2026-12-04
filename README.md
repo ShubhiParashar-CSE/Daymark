@@ -2,6 +2,8 @@
 
 Daymark is an appointment booking app for small service providers. Providers publish time slots with a fixed capacity, and customers can hold, confirm, cancel, or reschedule a booking. An admin can review accounts, providers, and bookings.
 
+**[Live Demo](https://daymark-one-gray.vercel.app)**
+
 ## Screenshots
 
 The screenshots show the current interface at 1440px wide. The booking hold is a viewport capture with its countdown running.
@@ -55,32 +57,38 @@ The server rejects the request when that count is at least the slot capacity. An
 5. A customer can move a pending or confirmed booking to another open slot with room. The operation locks both slot rows in ascending ID order.
 6. A provider can mark a confirmed booking completed. The background job also completes confirmed bookings after their slot ends.
 
-## Deployment Note
+## Live Deployment
 
-For Vercel deployments, `client/vercel.json` must contain the real API URL hardcoded in the rewrite destination. Vercel does not substitute environment variables inside `vercel.json`.
+Daymark is live and accessible at:
+
+- **Frontend:** https://daymark-one-gray.vercel.app
+- **Backend:** https://daymark-sbug.onrender.com
+- **API Health Check:** https://daymark-sbug.onrender.com/api/health
+
+### Deployment Stack
+
+- **Frontend:** Vercel
+- **Backend:** Render
+- **Database:** Neon PostgreSQL
+
+The frontend communicates with the backend through API rewrites configured in `client/vercel.json`. The backend URL is hardcoded in the rewrite destination because Vercel does not substitute environment variables inside `vercel.json`.
 
 ## Running Locally
 
-Requirements: Node.js 20 or newer, npm 10 or newer, and PostgreSQL 15 or newer.
+### Requirements
 
-Install dependencies and configure the database:
+- Node.js 20 or newer
+- npm 10 or newer
+- PostgreSQL 15 or newer
+- Docker
 
-```sh
+### Setup
+
+Install dependencies and configure environment variables:
+
+```bash
 npm install
 cp .env.example .env
-docker compose up -d
-```
-
-The example environment uses the local database `daymark` and test database `daymark_test`. Create the test database if it does not exist, then apply migrations, insert the seed records, and start both apps:
-
-```sh
-createdb daymark_test
-npm run migrate
-npm run seed
-npm run dev:all
-```
-
-Open <http://localhost:5173>. The API listens on port 5000. `npm run seed` deletes existing application records before inserting its local demo accounts and appointments. Do not run it against data you need to keep.
 
 ## Running Tests
 
