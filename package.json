@@ -14,7 +14,8 @@
     "build": "npm run build --workspace=server && npm run build --workspace=client",
     "migrate": "npm run migrate --workspace=server",
     "seed": "npm run seed --workspace=server",
-    "test": "npm run test --workspace=server"
+    "test": "npm run test --workspace=server",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

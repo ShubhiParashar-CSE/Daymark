@@ -126,12 +126,12 @@ export const LandingPage: React.FC = () => {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {CATEGORIES.map((cat, index) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {CATEGORIES.map((cat) => (
             <button
               key={cat.name}
               onClick={() => navigate(`/slots?category=${encodeURIComponent(cat.name)}`)}
-              className={`p-5 text-left rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 hover:border-brand-300 hover:shadow-[var(--shadow-soft)] transition-all group flex flex-col justify-between min-h-44 ${index === 0 ? 'lg:col-span-2' : ''}`}
+              className="p-5 text-left rounded-3xl bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 hover:border-brand-300 hover:shadow-[var(--shadow-soft)] transition-all group flex flex-col justify-between min-h-44"
             >
               <div>
                 <span className="w-11 h-11 mb-4 rounded-2xl bg-brand-100 dark:bg-surface-800 text-brand-700 dark:text-brand-300 flex items-center justify-center"><cat.icon className="w-5 h-5" /></span>

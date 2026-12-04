@@ -19,6 +19,10 @@ build/
 # Vitest / Coverage
 coverage/
 
+# Playwright
+test-results/
+playwright-report/
+
 # OS / Editor
 .DS_Store
 .vscode/

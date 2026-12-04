@@ -95,11 +95,17 @@ TEST_DATABASE_URL=postgresql://postgres:postgrespassword@localhost:5432/daymark_
 ```
 
 The Vitest setup switches `DATABASE_URL` to `TEST_DATABASE_URL` before any server module loads, refuses to run if `TEST_DATABASE_URL` is missing, equals `DATABASE_URL`, or does not contain `test` in its database name, applies migrations, and truncates all application tables before each test file.
-The server suite currently contains 51 tests. The concurrency regression runs with a five-connection pool and checks 50 simultaneous bookings. Signup and slot inputs are rejected when they exceed their documented limits.
+The server suite currently contains 56 tests. The concurrency regression runs with a five-connection pool and checks 50 simultaneous bookings. Signup and slot inputs are rejected when they exceed their documented limits.
 
 ```sh
 npm test
 npm run build
+```
+
+Browser smoke tests run against the seeded app started with `npm run dev:all`:
+
+```sh
+npm run test:e2e
 ```
 
 Observed concurrency output from the latest `npm test` run:

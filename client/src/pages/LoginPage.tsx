@@ -49,21 +49,21 @@ export const LoginPage: React.FC = () => {
         <div className="flex flex-wrap gap-2 text-xs">
           <button
             type="button"
-            onClick={() => fillDemo('rohit@example.com', 'password123')}
+            onClick={() => fillDemo('rhea@example.com', 'password123')}
             className="px-2.5 py-1 rounded-lg bg-surface-200 hover:bg-surface-300 dark:bg-surface-800 dark:hover:bg-surface-700 text-stone-800 dark:text-stone-200 font-medium transition-colors"
           >
             Customer
           </button>
           <button
             type="button"
-            onClick={() => fillDemo('priya@careplus.in', 'password123')}
+            onClick={() => fillDemo('meera@raintreeclinic.in', 'password123')}
             className="px-2.5 py-1 rounded-lg bg-surface-200 hover:bg-surface-300 dark:bg-surface-800 dark:hover:bg-surface-700 text-stone-800 dark:text-stone-200 font-medium transition-colors"
           >
             Provider (Doctor)
           </button>
           <button
             type="button"
-            onClick={() => fillDemo('rajesh@velocityturf.in', 'password123')}
+            onClick={() => fillDemo('aarav@eastsidefootball.in', 'password123')}
             className="px-2.5 py-1 rounded-lg bg-surface-200 hover:bg-surface-300 dark:bg-surface-800 dark:hover:bg-surface-700 text-stone-800 dark:text-stone-200 font-medium transition-colors"
           >
             Provider (Turf)

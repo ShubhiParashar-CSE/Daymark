@@ -265,7 +265,7 @@ export const CustomerBookingsPage: React.FC = () => {
 
                   {isHoldExpired && (
                     <button
-                      onClick={() => navigate('/browse')}
+                      onClick={() => navigate('/slots')}
                       className="min-h-11 px-5 py-2 rounded-full bg-stone-900 hover:bg-stone-800 text-white dark:bg-stone-100 dark:text-stone-950 font-semibold text-xs transition-all"
                     >
                       Hold expired, book again
