@@ -105,6 +105,7 @@ npm run build
 Browser smoke tests run against the seeded app started with `npm run dev:all`:
 
 ```sh
+npx playwright install chromium
 npm run test:e2e
 ```
 
